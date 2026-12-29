@@ -398,10 +398,21 @@ window.Isotope = window.Isotope || {};
       this.pantograph.update(dt, this.player.x, this.player.y, bounds);
 
       const bpResult = this.blueprint.update(this.pantograph.draw.x, this.pantograph.draw.y);
+      const isMoving = Math.hypot(this.player.vx, this.player.vy) > 20;
+      if (bpResult.onTrack && isMoving) {
+        this.state.adjustPressure(2.6 * dt);
+      } else if (!bpResult.onTrack && isMoving) {
+        this.state.adjustPressure(4.2 * dt);
+      } else if (!isMoving) {
+        // Passive cooling / recovery when holding steady
+        this.state.adjustPressure(-2.2 * dt);
+      }
+
       if (bpResult.justCompletedSegment) {
         const acc = this.blueprint.getAccuracyPercent();
         const segPts = Math.round(75 * level.scoreMult * (0.5 + acc / 200));
         this.state.addScore(segPts);
+        this.state.adjustPressure(-10);
         this.audio.playStabilize(1);
         this.particles.spawnBurst(this.pantograph.draw.x, this.pantograph.draw.y, ns.CONFIG.palette.amber, 12, 60, 180);
         this.particles.spawnPopup(
@@ -512,6 +523,7 @@ window.Isotope = window.Isotope || {};
         {
           state: this.state.mode,
           level: this.state.getCurrentLevel(),
+          pressure: this.state.pressure,
           player: this.player,
           pantograph: this.pantograph,
           blueprint: this.blueprint,

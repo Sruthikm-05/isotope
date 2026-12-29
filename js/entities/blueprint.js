@@ -116,13 +116,14 @@ window.Isotope = window.Isotope || {};
      */
     update(drawX, drawY) {
       if (this.completed || this.activeIndex >= this.segments.length) {
-        return { justCompletedSegment: false, patternComplete: false };
+        return { justCompletedSegment: false, patternComplete: false, onTrack: false };
       }
 
       const seg = this.segments[this.activeIndex];
       const { dist: d, t } = pointToSegmentDist(drawX, drawY, seg.a.x, seg.a.y, seg.b.x, seg.b.y);
+      const onTrack = d <= this.tolerance;
 
-      if (d <= this.tolerance) {
+      if (onTrack) {
         const sampleAcc = clamp(1 - d / this.tolerance, 0, 1);
         this.accuracySum += sampleAcc;
         this.accuracySamples += 1;
@@ -140,13 +141,13 @@ window.Isotope = window.Isotope || {};
 
           if (this.activeIndex >= this.segments.length) {
             this.completed = true;
-            return { justCompletedSegment: true, patternComplete: true };
+            return { justCompletedSegment: true, patternComplete: true, onTrack: true };
           }
-          return { justCompletedSegment: true, patternComplete: false };
+          return { justCompletedSegment: true, patternComplete: false, onTrack: true };
         }
       }
 
-      return { justCompletedSegment: false, patternComplete: false };
+      return { justCompletedSegment: false, patternComplete: false, onTrack };
     }
 
     getAccuracyPercent() {

@@ -84,6 +84,9 @@ window.Isotope = window.Isotope || {};
       this._drawBackground(ctx, width, height, accent, isMenuView);
       this._drawLabEnvironment(ctx, width, height, accent, isMenuView);
       this._drawCyclotron(ctx, width, height, scene.state, accent, isMenuView, dt);
+      if (scene.state === ns.STATES.PLAYING && typeof scene.pressure === "number") {
+        this._drawPressureGauge(ctx, width, height, scene.pressure);
+      }
       this._drawDust(ctx, scene.particles.dust);
       if (scene.blueprint && scene.state === ns.STATES.PLAYING) {
         this._drawBlueprintPattern(ctx, scene.blueprint, accent);
@@ -822,6 +825,79 @@ window.Isotope = window.Isotope || {};
       ctx.shadowBlur = 14 * alpha;
       drawPivot(draw.x, draw.y, 6, ns.CONFIG.palette.amber);
       ctx.restore();
+
+      ctx.restore();
+    }
+
+    _drawPressureGauge(ctx, width, height, pressure) {
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+      const r = Math.min(width, height) * 0.115;
+      const startA = Math.PI * 0.78;
+      const totalSweep = Math.PI * 1.44;
+      const pct = Math.max(0, Math.min(100, pressure)) / 100;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Subtle translucent dial backing
+      ctx.fillStyle = "rgba(4, 10, 18, 0.52)";
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Zone arcs: Green (0-55%), Yellow (55-80%), Red (80-100%)
+      const zones = [
+        { from: 0, to: 0.55, color: ns.CONFIG.palette.green, alpha: 0.45 },
+        { from: 0.55, to: 0.8, color: ns.CONFIG.palette.amber, alpha: 0.55 },
+        { from: 0.8, to: 1.0, color: ns.CONFIG.palette.danger, alpha: 0.7 + 0.25 * Math.sin(this.time * 10) },
+      ];
+
+      ctx.lineWidth = 6;
+      ctx.lineCap = "butt";
+      for (let i = 0; i < zones.length; i += 1) {
+        const z = zones[i];
+        ctx.strokeStyle = hexToRgba(z.color, z.alpha);
+        ctx.beginPath();
+        ctx.arc(0, 0, r, startA + z.from * totalSweep, startA + z.to * totalSweep);
+        ctx.stroke();
+      }
+
+      // Animated needle with micro-jitter in yellow/red zones
+      const jitter = pct > 0.55 ? (Math.random() - 0.5) * 0.04 * pct : 0;
+      const needleA = startA + pct * totalSweep + jitter;
+      const needleColor =
+        pct >= 0.8
+          ? ns.CONFIG.palette.danger
+          : pct >= 0.55
+            ? ns.CONFIG.palette.amber
+            : ns.CONFIG.palette.green;
+
+      ctx.save();
+      ctx.strokeStyle = needleColor;
+      ctx.shadowColor = needleColor;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(needleA) * (r - 6), Math.sin(needleA) * (r - 6));
+      ctx.stroke();
+      ctx.restore();
+
+      // Center cap & digital PSI readout
+      ctx.fillStyle = "#e8f7ff";
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = needleColor;
+      ctx.font = '700 12px "Orbitron", "Share Tech Mono", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText(`${Math.round(pressure)}%`, 0, r * 0.52);
+
+      ctx.fillStyle = "rgba(143, 180, 204, 0.75)";
+      ctx.font = '700 8px "Share Tech Mono", monospace';
+      ctx.fillText("PRESSURE", 0, r * 0.72);
 
       ctx.restore();
     }
