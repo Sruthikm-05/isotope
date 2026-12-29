@@ -3,7 +3,7 @@ window.Isotope = window.Isotope || {};
 (function (ns) {
   "use strict";
 
-  const { loadBestScore, loadLevelBests, loadSelectedLevel } = ns.utils;
+  const { loadBestScore, loadLevelBests, loadSelectedLevel, loadUnlockedLevels, saveUnlockedLevels } = ns.utils;
 
   /**
    * Centralized single source of truth for game state across all screens:
@@ -40,6 +40,7 @@ window.Isotope = window.Isotope || {};
       this.elapsedTime = 0;
 
       // Progress
+      this.unlockedLevels = new Set(loadUnlockedLevels());
       this.completedLevels = new Set();
       this.lastOutcome = null;
       this.initialized = true;
@@ -103,8 +104,17 @@ window.Isotope = window.Isotope || {};
 
     markLevelComplete() {
       this.completedLevels.add(this.selectedLevelId);
+      const nextId = this.selectedLevelId + 1;
+      if (ns.LEVELS.some((l) => l.id === nextId)) {
+        this.unlockedLevels.add(nextId);
+        saveUnlockedLevels(Array.from(this.unlockedLevels));
+      }
       this.lastOutcome = "complete";
       this.setMode(ns.STATES.LEVEL_COMPLETE);
+    }
+
+    isLevelUnlocked(levelId) {
+      return this.unlockedLevels.has(levelId);
     }
 
     markGameOver(reason = "pressure") {

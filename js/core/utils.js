@@ -105,6 +105,27 @@ window.Isotope = window.Isotope || {};
       }
     },
 
+    loadUnlockedLevels() {
+      try {
+        const raw = window.localStorage.getItem(ns.CONFIG.storageUnlockedLevelsKey);
+        const parsed = raw ? JSON.parse(raw) : [1];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return Array.from(new Set([1, ...parsed.map((n) => parseInt(n, 10)).filter(Number.isFinite)]));
+        }
+      } catch (_err) {
+        // Ignore storage errors.
+      }
+      return [1];
+    },
+
+    saveUnlockedLevels(ids) {
+      try {
+        window.localStorage.setItem(ns.CONFIG.storageUnlockedLevelsKey, JSON.stringify(ids));
+      } catch (_err) {
+        // Ignore storage errors.
+      }
+    },
+
     isFullscreen() {
       return Boolean(
         document.fullscreenElement ||

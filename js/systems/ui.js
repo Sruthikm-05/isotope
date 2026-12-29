@@ -125,31 +125,39 @@ window.Isotope = window.Isotope || {};
       this.els.touchControls.setAttribute("aria-hidden", String(!showTouch));
     }
 
-    renderLevels(levels, selectedId, levelBests) {
+    renderLevels(levels, selectedId, levelBests, unlockedSet = new Set([1])) {
       const grid = this.els.levelGrid;
       grid.innerHTML = "";
 
       for (let i = 0; i < levels.length; i += 1) {
         const lvl = levels[i];
-        const isSelected = lvl.id === selectedId;
+        const isUnlocked = unlockedSet.has(lvl.id);
+        const isSelected = lvl.id === selectedId && isUnlocked;
         const best = Number(levelBests[lvl.id] || 0);
 
         const card = document.createElement("button");
         card.type = "button";
-        card.className = `level-card${isSelected ? " selected" : ""}`;
+        card.className = `level-card${isSelected ? " selected" : ""}${isUnlocked ? "" : " locked"}`;
         card.style.setProperty("--card-accent", lvl.accent);
         card.setAttribute("role", "option");
         card.setAttribute("aria-selected", String(isSelected));
+        card.setAttribute("aria-disabled", String(!isUnlocked));
 
         let pips = "";
         for (let p = 1; p <= 5; p += 1) {
           pips += `<span class="diff-pip${p <= lvl.difficulty ? " active" : ""}"></span>`;
         }
 
+        const statusTag = !isUnlocked
+          ? '<span class="level-locked-tag">LOCKED</span>'
+          : isSelected
+            ? '<span class="level-selected-tag">SELECTED</span>'
+            : '<span class="level-unlocked-tag">UNLOCKED</span>';
+
         card.innerHTML = `
           <div class="level-card-top">
-            <span class="level-code">SECTOR ${lvl.code}</span>
-            ${isSelected ? '<span class="level-selected-tag">SELECTED</span>' : ""}
+            <span class="level-code">LEVEL ${lvl.code}</span>
+            ${statusTag}
           </div>
           <div class="level-name">${lvl.name}</div>
           <div class="level-desc">${lvl.subtitle}</div>
@@ -160,13 +168,15 @@ window.Isotope = window.Isotope || {};
           </div>
         `;
 
-        card.addEventListener("click", () => {
-          this.handlers.onSelectLevel(lvl.id);
-        });
-        card.addEventListener("dblclick", () => {
-          this.handlers.onSelectLevel(lvl.id);
-          this.handlers.onStart();
-        });
+        if (isUnlocked) {
+          card.addEventListener("click", () => {
+            this.handlers.onSelectLevel(lvl.id);
+          });
+          card.addEventListener("dblclick", () => {
+            this.handlers.onSelectLevel(lvl.id);
+            this.handlers.onStart();
+          });
+        }
 
         grid.appendChild(card);
       }

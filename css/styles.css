@@ -701,13 +701,37 @@ body {
   color: var(--card-accent, var(--cyan));
 }
 
-.level-selected-tag {
+.level-selected-tag,
+.level-unlocked-tag,
+.level-locked-tag {
   font-size: 0.62rem;
   letter-spacing: 0.16em;
   padding: 2px 7px;
   border: 1px solid var(--card-accent, var(--cyan));
   color: var(--card-accent, var(--cyan));
   background: rgba(0, 0, 0, 0.3);
+}
+
+.level-unlocked-tag {
+  border-color: rgba(57, 255, 136, 0.55);
+  color: var(--green);
+}
+
+.level-locked-tag {
+  border-color: rgba(143, 180, 204, 0.35);
+  color: var(--text-muted);
+}
+
+.level-card.locked {
+  opacity: 0.52;
+  cursor: not-allowed;
+  filter: grayscale(0.45);
+}
+
+.level-card.locked:hover {
+  transform: none;
+  border-color: rgba(143, 180, 204, 0.26);
+  box-shadow: none;
 }
 
 .level-name {

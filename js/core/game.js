@@ -98,7 +98,12 @@ window.Isotope = window.Isotope || {};
       );
       this._seedAttractIsotopes();
       this.ui.updateSelectedLevel(this.state.getCurrentLevel());
-      this.ui.renderLevels(ns.LEVELS, this.state.selectedLevelId, this.state.levelBests);
+      this.ui.renderLevels(
+        ns.LEVELS,
+        this.state.selectedLevelId,
+        this.state.levelBests,
+        this.state.unlockedLevels
+      );
       this.ui.setState(this.state.mode);
       this.ui.setAudioEnabled(this.audio.enabled);
       this.ui.setFullscreenState(isFullscreen());
@@ -150,12 +155,18 @@ window.Isotope = window.Isotope || {};
       this.audio.unlock();
       this.audio.playTone({ freq: 480, endFreq: 680, duration: 0.09, type: "triangle", gain: 0.06 });
       this.state.levelBests = loadLevelBests();
-      this.ui.renderLevels(ns.LEVELS, this.state.selectedLevelId, this.state.levelBests);
+      this.ui.renderLevels(
+        ns.LEVELS,
+        this.state.selectedLevelId,
+        this.state.levelBests,
+        this.state.unlockedLevels
+      );
       this.state.setMode(ns.STATES.LEVELS);
     }
 
     selectLevel(levelId) {
       this.audio.unlock();
+      if (!this.state.isLevelUnlocked(levelId)) return;
       const found = ns.LEVELS.find((l) => l.id === levelId);
       if (!found) return;
       this.state.selectedLevelId = found.id;
@@ -167,7 +178,12 @@ window.Isotope = window.Isotope || {};
         type: "sine",
         gain: 0.06,
       });
-      this.ui.renderLevels(ns.LEVELS, this.state.selectedLevelId, this.state.levelBests);
+      this.ui.renderLevels(
+        ns.LEVELS,
+        this.state.selectedLevelId,
+        this.state.levelBests,
+        this.state.unlockedLevels
+      );
     }
 
     _seedAttractIsotopes() {
