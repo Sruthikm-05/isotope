@@ -370,16 +370,27 @@ window.Isotope = window.Isotope || {};
       this.state.markGameOver(reason);
     }
 
+    _getDecayStatus() {
+      let maxDanger = 0;
+      for (let i = 0; i < this.isotopes.length; i += 1) {
+        const d = this.isotopes[i].getDangerRatio();
+        if (d > maxDanger) maxDanger = d;
+      }
+      if (maxDanger >= 0.72) return "CRITICAL";
+      if (maxDanger >= 0.4) return "ACTIVE";
+      return "STABLE";
+    }
+
     _syncHUD() {
-      const isLevel1 = this.state.selectedLevelId === 1;
       this.ui.updateHUD({
         score: this.state.score,
         sector: this.state.sector,
-        stabilized: isLevel1 ? this.blueprint.completedCount : this.state.stabilizedCount,
-        target: isLevel1 ? this.blueprint.segments.length : this.state.targetStabilized,
+        stabilized: this.blueprint.completedCount,
+        target: this.blueprint.segments.length,
         timeRemaining: this.state.timeRemaining,
         pressure: this.state.pressure,
         pulseCharge: this.player.getPulseChargeRatio(),
+        decayStatus: this._getDecayStatus(),
       });
     }
 
@@ -436,6 +447,7 @@ window.Isotope = window.Isotope || {};
       );
       if (hitOb) {
         this._addPressure(level.id === 1 ? 8 : 14, hitOb.x, hitOb.y);
+        this.ui.showNotification("RING COLLISION · PRESSURE SPIKE", "danger", 1600);
         if (this.state.mode !== ns.STATES.PLAYING) return;
       }
 
@@ -463,6 +475,7 @@ window.Isotope = window.Isotope || {};
           `+${segPts} (${acc}%)`,
           ns.CONFIG.palette.amber
         );
+        this.ui.showNotification(`SEGMENT COMPLETE · ${acc}% ACC`, "success", 1500);
       }
       if (bpResult.patternComplete) {
         const acc = this.blueprint.getAccuracyPercent();

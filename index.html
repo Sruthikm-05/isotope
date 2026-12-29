@@ -51,9 +51,19 @@
               <span id="hud-sector" class="hud-value accent-green">01</span>
             </div>
 
+            <div class="hud-card goal-card">
+              <div class="stability-meta">
+                <span class="hud-label">TRACE</span>
+                <span id="hud-progress" class="hud-value-sm accent-cyan">0/3</span>
+              </div>
+              <div class="meter-track meter-thin">
+                <div id="hud-trace-bar" class="meter-fill meter-cyan"></div>
+              </div>
+            </div>
+
             <div class="hud-card">
-              <span class="hud-label">GOAL</span>
-              <span id="hud-progress" class="hud-value accent-cyan">0/8</span>
+              <span class="hud-label">DECAY</span>
+              <span id="hud-decay" class="hud-value-sm accent-green">STABLE</span>
             </div>
 
             <div class="hud-card">
@@ -315,6 +325,11 @@
             </div>
           </div>
         </section>
+
+        <!-- Warning / Objective Notification Toast -->
+        <div id="hud-notification" class="hud-notification hidden" role="status" aria-live="polite">
+          <span id="hud-notif-text">OBJECTIVE UPDATED</span>
+        </div>
 
         <!-- Level 1 Guided Tutorial Banner -->
         <div id="tutorial-banner" class="tutorial-banner hidden" aria-live="polite">

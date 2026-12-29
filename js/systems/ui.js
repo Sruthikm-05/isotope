@@ -13,7 +13,11 @@ window.Isotope = window.Isotope || {};
         hudScore: document.getElementById("hud-score"),
         hudSector: document.getElementById("hud-sector"),
         hudProgress: document.getElementById("hud-progress"),
+        hudTraceBar: document.getElementById("hud-trace-bar"),
+        hudDecay: document.getElementById("hud-decay"),
         hudTimer: document.getElementById("hud-timer"),
+        hudNotification: document.getElementById("hud-notification"),
+        hudNotifText: document.getElementById("hud-notif-text"),
         hudPressureText: document.getElementById("hud-pressure-text"),
         hudPressureBar: document.getElementById("hud-pressure-bar"),
         hudPressureBarWrap: document.getElementById("hud-pressure-bar-wrap"),
@@ -197,10 +201,17 @@ window.Isotope = window.Isotope || {};
       this.els.levelsSelectedName.style.color = level.accent;
     }
 
-    updateHUD({ score, sector, stabilized, target, timeRemaining, pressure, pulseCharge }) {
+    updateHUD({ score, sector, stabilized, target, timeRemaining, pressure, pulseCharge, decayStatus = "STABLE" }) {
       this.els.hudScore.textContent = formatScore(score);
       this.els.hudSector.textContent = formatSector(sector);
       this.els.hudProgress.textContent = `${stabilized}/${target}`;
+      const tracePct = target > 0 ? Math.min(100, Math.round((stabilized / target) * 100)) : 0;
+      this.els.hudTraceBar.style.width = `${tracePct}%`;
+
+      this.els.hudDecay.textContent = decayStatus;
+      this.els.hudDecay.classList.toggle("accent-green", decayStatus === "STABLE");
+      this.els.hudDecay.classList.toggle("accent-amber", decayStatus === "ACTIVE");
+      this.els.hudDecay.classList.toggle("accent-danger", decayStatus === "CRITICAL");
 
       this.els.hudTimer.textContent = formatTimer(timeRemaining);
       this.els.hudTimer.classList.toggle("timer-warn", timeRemaining <= 20 && timeRemaining > 10);
@@ -262,6 +273,19 @@ window.Isotope = window.Isotope || {};
 
       this.els.btnFullscreenHud.setAttribute("aria-pressed", String(isFullscreen));
       this.els.fsHudGlyph.textContent = isFullscreen ? "EX" : "FS";
+    }
+
+    showNotification(text, tone = "info", durationMs = 2000) {
+      const el = this.els.hudNotification;
+      this.els.hudNotifText.textContent = text;
+      el.className = "hud-notification";
+      if (tone === "warn" || tone === "danger" || tone === "success") {
+        el.classList.add(tone);
+      }
+      if (this._notifTimeout) window.clearTimeout(this._notifTimeout);
+      this._notifTimeout = window.setTimeout(() => {
+        el.classList.add("hidden");
+      }, durationMs);
     }
 
     setTutorialHint(visible, tag = "", text = "") {

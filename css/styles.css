@@ -1036,6 +1036,50 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
+.goal-card {
+  width: 112px;
+  gap: 5px;
+}
+
+.hud-notification {
+  position: absolute;
+  top: clamp(74px, 11vh, 96px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 17;
+  padding: 7px 18px;
+  background: rgba(6, 16, 28, 0.9);
+  border: 1px solid var(--cyan);
+  clip-path: var(--clip-card);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--cyan);
+  text-transform: uppercase;
+  box-shadow: 0 0 18px rgba(0, 229, 255, 0.25);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.hud-notification.warn {
+  border-color: var(--amber);
+  color: var(--amber);
+  box-shadow: 0 0 18px rgba(255, 179, 0, 0.3);
+}
+
+.hud-notification.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+  box-shadow: 0 0 22px rgba(255, 59, 92, 0.45);
+}
+
+.hud-notification.success {
+  border-color: var(--green);
+  color: var(--green);
+  box-shadow: 0 0 18px rgba(57, 255, 136, 0.3);
+}
+
 /* Level 1 Tutorial Banner */
 .tutorial-banner {
   position: absolute;
