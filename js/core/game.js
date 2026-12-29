@@ -26,6 +26,7 @@ window.Isotope = window.Isotope || {};
       this.input = new ns.InputManager(this.canvas);
       this.particles = new ns.ParticleSystem();
       this.pantograph = new ns.Pantograph(64, 320, 2.2);
+      this.blueprint = new ns.BlueprintPattern();
       this.player = new ns.PlayerProbe(0, 0);
 
       this.debugVisible = false;
@@ -116,6 +117,13 @@ window.Isotope = window.Isotope || {};
       );
       if (this.state.mode === ns.STATES.MENU || this.state.mode === ns.STATES.LEVELS) {
         this.player.reset(this.renderer.width * 0.5, this.renderer.height * 0.5);
+      this.blueprint.build(
+        level.id,
+        this.pantograph,
+        this.renderer.width * 0.5,
+        this.renderer.height * 0.5,
+        Math.min(this.renderer.width, this.renderer.height) * 0.28
+      );
       } else {
         this.player.x = clamp(this.player.x, 28, this.renderer.width - 28);
         this.player.y = clamp(this.player.y, 28, this.renderer.height - 28);
@@ -191,6 +199,13 @@ window.Isotope = window.Isotope || {};
       this.input.clearActions();
 
       this.player.reset(this.renderer.width * 0.5, this.renderer.height * 0.5);
+      this.blueprint.build(
+        level.id,
+        this.pantograph,
+        this.renderer.width * 0.5,
+        this.renderer.height * 0.5,
+        Math.min(this.renderer.width, this.renderer.height) * 0.28
+      );
 
       for (let i = 0; i < level.initialSpawns; i += 1) {
         this._spawnIsotope();
@@ -382,6 +397,29 @@ window.Isotope = window.Isotope || {};
       this.player.update(dt, this.input, bounds, this.particles);
       this.pantograph.update(dt, this.player.x, this.player.y, bounds);
 
+      const bpResult = this.blueprint.update(this.pantograph.draw.x, this.pantograph.draw.y);
+      if (bpResult.justCompletedSegment) {
+        const acc = this.blueprint.getAccuracyPercent();
+        const segPts = Math.round(75 * level.scoreMult * (0.5 + acc / 200));
+        this.state.addScore(segPts);
+        this.audio.playStabilize(1);
+        this.particles.spawnBurst(this.pantograph.draw.x, this.pantograph.draw.y, ns.CONFIG.palette.amber, 12, 60, 180);
+        this.particles.spawnPopup(
+          this.pantograph.draw.x,
+          this.pantograph.draw.y - 12,
+          `+${segPts} (${acc}%)`,
+          ns.CONFIG.palette.amber
+        );
+      }
+      if (bpResult.patternComplete) {
+        const acc = this.blueprint.getAccuracyPercent();
+        const bonus = Math.round(250 * level.scoreMult * (acc / 100));
+        this.state.addScore(bonus);
+        this._syncHUD();
+        this._triggerLevelComplete();
+        return;
+      }
+
       if (this.input.consumePulse() && this.player.triggerPulse()) {
         this.audio.playPulse();
         this.particles.spawnBurst(this.player.x, this.player.y, ns.CONFIG.palette.cyan, 10, 90, 210);
@@ -476,6 +514,7 @@ window.Isotope = window.Isotope || {};
           level: this.state.getCurrentLevel(),
           player: this.player,
           pantograph: this.pantograph,
+          blueprint: this.blueprint,
           isotopes: this.isotopes,
           particles: this.particles,
           input: this.input,

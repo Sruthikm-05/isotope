@@ -85,6 +85,9 @@ window.Isotope = window.Isotope || {};
       this._drawLabEnvironment(ctx, width, height, accent, isMenuView);
       this._drawCyclotron(ctx, width, height, scene.state, accent, isMenuView, dt);
       this._drawDust(ctx, scene.particles.dust);
+      if (scene.blueprint && scene.state === ns.STATES.PLAYING) {
+        this._drawBlueprintPattern(ctx, scene.blueprint, accent);
+      }
       if (scene.pantograph) {
         this._drawPantograph(ctx, scene.pantograph, accent, isMenuView);
       }
@@ -653,6 +656,73 @@ window.Isotope = window.Isotope || {};
           ctx.stroke();
         }
         ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    _drawBlueprintPattern(ctx, bp, accent) {
+      if (!bp.segments.length) return;
+      ctx.save();
+
+      // 1. Giant scaled tracking path in the cyclotron chamber
+      for (let i = 0; i < bp.segments.length; i += 1) {
+        const seg = bp.segments[i];
+        const isActive = i === bp.activeIndex && !bp.completed;
+
+        // Base guide line
+        ctx.save();
+        ctx.setLineDash(seg.done ? [] : [8, 6]);
+        ctx.strokeStyle = seg.done
+          ? hexToRgba(ns.CONFIG.palette.green, 0.85)
+          : isActive
+            ? hexToRgba(accent, 0.65)
+            : hexToRgba(accent, 0.22);
+        ctx.lineWidth = seg.done ? 3 : isActive ? 2.4 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(seg.a.x, seg.a.y);
+        ctx.lineTo(seg.b.x, seg.b.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Active partial progress highlight
+        if (isActive && seg.progress > 0) {
+          const px = seg.a.x + (seg.b.x - seg.a.x) * seg.progress;
+          const py = seg.a.y + (seg.b.y - seg.a.y) * seg.progress;
+          ctx.strokeStyle = hexToRgba(ns.CONFIG.palette.green, 0.9);
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(seg.a.x, seg.a.y);
+          ctx.lineTo(px, py);
+          ctx.stroke();
+        }
+      }
+
+      // Active target waypoint beacon on giant path
+      if (!bp.completed && bp.activeIndex < bp.segments.length) {
+        const target = bp.segments[bp.activeIndex].b;
+        const pulse = 8 + Math.sin(this.time * 6) * 3;
+        ctx.strokeStyle = hexToRgba(ns.CONFIG.palette.amber, 0.85);
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(target.x, target.y, pulse, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 2. Miniature blueprint pattern in the pantograph's miniature workspace
+      for (let i = 0; i < bp.segments.length; i += 1) {
+        const seg = bp.segments[i];
+        const isActive = i === bp.activeIndex && !bp.completed;
+        ctx.strokeStyle = seg.done
+          ? hexToRgba(ns.CONFIG.palette.green, 0.9)
+          : isActive
+            ? hexToRgba(ns.CONFIG.palette.amber, 0.85)
+            : hexToRgba(accent, 0.35);
+        ctx.lineWidth = seg.done ? 2 : 1.4;
+        ctx.beginPath();
+        ctx.moveTo(seg.miniA.x, seg.miniA.y);
+        ctx.lineTo(seg.miniB.x, seg.miniB.y);
+        ctx.stroke();
       }
 
       ctx.restore();
