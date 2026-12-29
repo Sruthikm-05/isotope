@@ -1036,6 +1036,42 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
+/* Level 1 Tutorial Banner */
+.tutorial-banner {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(14px, 2.5vw, 24px);
+  transform: translateX(-50%);
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(640px, 92%);
+  padding: 9px 16px;
+  background: rgba(6, 16, 28, 0.86);
+  border: 1px solid rgba(0, 229, 255, 0.45);
+  clip-path: var(--clip-card);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 0 22px rgba(0, 229, 255, 0.18);
+  pointer-events: none;
+}
+
+.tutorial-tag {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--green);
+  white-space: nowrap;
+}
+
+.tutorial-text {
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
 /* ==========================================================================
    Touch Controls
    ========================================================================== */

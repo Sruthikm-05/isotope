@@ -81,6 +81,9 @@ window.Isotope = window.Isotope || {};
         touchStickZone: document.getElementById("touch-stick-zone"),
         touchStickKnob: document.getElementById("touch-stick-knob"),
         btnTouchPulse: document.getElementById("btn-touch-pulse"),
+        tutorialBanner: document.getElementById("tutorial-banner"),
+        tutorialStepTag: document.getElementById("tutorial-step-tag"),
+        tutorialStepText: document.getElementById("tutorial-step-text"),
       };
 
       this._bindButtons(handlers);
@@ -257,6 +260,14 @@ window.Isotope = window.Isotope || {};
 
       this.els.btnFullscreenHud.setAttribute("aria-pressed", String(isFullscreen));
       this.els.fsHudGlyph.textContent = isFullscreen ? "EX" : "FS";
+    }
+
+    setTutorialHint(visible, tag = "", text = "") {
+      this.els.tutorialBanner.classList.toggle("hidden", !visible);
+      if (visible) {
+        this.els.tutorialStepTag.textContent = tag;
+        this.els.tutorialStepText.textContent = text;
+      }
     }
 
     setDebugVisible(visible) {

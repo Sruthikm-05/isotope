@@ -267,6 +267,7 @@ window.Isotope = window.Isotope || {};
       this.input.clearActions();
       this._seedAttractIsotopes();
       this.ui.updateSelectedLevel(this.state.getCurrentLevel());
+      this.ui.setTutorialHint(false);
       this.state.setMode(ns.STATES.MENU);
     }
 
@@ -515,7 +516,34 @@ window.Isotope = window.Isotope || {};
       }
 
       this._syncHUD();
+      this._updateTutorialBanner();
       this._updateTelemetry(dt);
+    }
+
+    _updateTutorialBanner() {
+      if (this.state.selectedLevelId !== 1 || this.state.mode !== ns.STATES.PLAYING) {
+        this.ui.setTutorialHint(false);
+        return;
+      }
+      if (this.blueprint.completedCount === 0) {
+        this.ui.setTutorialHint(
+          true,
+          "STEP 1/3 · ALIGNMENT",
+          "Move with Mouse, WASD, or Arrows. Notice the green Miniature Pointer & amber Giant Pointer move together."
+        );
+      } else if (this.state.stabilizedCount === 0) {
+        this.ui.setTutorialHint(
+          true,
+          "STEP 2/3 · DECAY & PULSE",
+          "Press SPACE or Click near a drifting Isotope to stabilize it before its decay ring expires."
+        );
+      } else {
+        this.ui.setTutorialHint(
+          true,
+          "STEP 3/3 · COMPLETE",
+          "Trace the remaining Blueprint Path or stabilize isotopes while keeping Pressure below 100%."
+        );
+      }
     }
 
     _updateTelemetry(dt) {
