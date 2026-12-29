@@ -208,6 +208,7 @@ window.Isotope = window.Isotope || {};
     startGame() {
       this.audio.unlock();
       this.audio.playStart();
+      this.audio.startBGM();
 
       const level = this.state.initForLevel(this.state.selectedLevelId);
       if (level.initialPressure > 0) {
@@ -282,6 +283,9 @@ window.Isotope = window.Isotope || {};
     toggleAudio() {
       this.audio.unlock();
       const enabled = this.audio.toggle();
+      if (enabled && this.state.mode === ns.STATES.PLAYING) {
+        this.audio.startBGM();
+      }
       this.ui.setAudioEnabled(enabled);
     }
 
@@ -338,7 +342,8 @@ window.Isotope = window.Isotope || {};
       this.state.addScore(timeBonus);
       const best = this._persistScores();
 
-      this.audio.playSectorUp();
+      this.audio.stopBGM();
+      this.audio.playVictory();
       this.particles.spawnBurst(this.player.x, this.player.y, ns.CONFIG.palette.green, 28, 80, 260);
 
       const hasNext = level.id < ns.LEVELS.length;
@@ -358,6 +363,7 @@ window.Isotope = window.Isotope || {};
     }
 
     _triggerGameOver(reason = "pressure") {
+      this.audio.stopBGM();
       this.audio.playGameOver();
       const best = this._persistScores();
 
@@ -439,6 +445,10 @@ window.Isotope = window.Isotope || {};
       this.pantograph.update(dt, this.player.x, this.player.y, bounds);
       this.ringObstacles.update(dt, bounds.width, bounds.height, this.particles);
 
+      const moveSpeed = Math.hypot(this.player.vx, this.player.vy);
+      this.audio.playPantographMove(dt, moveSpeed);
+      this.audio.playPressureWarning(dt, this.state.pressure);
+
       // Ring obstacle collision blocks tracking route and increases pressure
       const hitOb = this.ringObstacles.checkCollision(
         this.pantograph.draw.x,
@@ -455,6 +465,7 @@ window.Isotope = window.Isotope || {};
       const isMoving = Math.hypot(this.player.vx, this.player.vy) > 20;
       if (bpResult.onTrack && isMoving) {
         this.state.adjustPressure(2.6 * dt);
+        this.audio.playTracing(dt, this.blueprint.getAccuracyPercent());
       } else if (!bpResult.onTrack && isMoving) {
         this.state.adjustPressure(4.2 * dt);
       } else if (!isMoving) {
