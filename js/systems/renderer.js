@@ -85,6 +85,9 @@ window.Isotope = window.Isotope || {};
       this._drawLabEnvironment(ctx, width, height, accent, isMenuView);
       this._drawCyclotron(ctx, width, height, scene.state, accent, isMenuView, dt);
       this._drawDust(ctx, scene.particles.dust);
+      if (scene.pantograph) {
+        this._drawPantograph(ctx, scene.pantograph, accent, isMenuView);
+      }
       this._drawPulseWave(ctx, scene.player);
       this._drawIsotopes(ctx, scene.isotopes);
       if (!isMenuView) {
@@ -651,6 +654,104 @@ window.Isotope = window.Isotope || {};
         }
         ctx.restore();
       }
+
+      ctx.restore();
+    }
+
+    _drawPantograph(ctx, panto, accent, isMenuView) {
+      const alpha = isMenuView ? 0.34 : 0.72;
+      const { anchor, jointA, jointB, jointE, mini, draw, trace } = panto;
+
+      ctx.save();
+
+      // Glowing trace path left by drawing pointer
+      if (trace.length > 1) {
+        for (let i = 1; i < trace.length; i += 1) {
+          const prev = trace[i - 1];
+          const curr = trace[i];
+          ctx.strokeStyle = hexToRgba(ns.CONFIG.palette.amber, curr.life * 0.45 * alpha);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(prev.x, prev.y);
+          ctx.lineTo(curr.x, curr.y);
+          ctx.stroke();
+        }
+      }
+
+      // Faint collinearity alignment ray O -> M -> D
+      ctx.save();
+      ctx.setLineDash([4, 6]);
+      ctx.strokeStyle = hexToRgba(accent, 0.18 * alpha);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(anchor.x, anchor.y);
+      ctx.lineTo(draw.x, draw.y);
+      ctx.stroke();
+      ctx.restore();
+
+      // Helper for metallic mechanical linkage arm
+      const drawArm = (x1, y1, x2, y2, width, color) => {
+        ctx.strokeStyle = `rgba(14, 28, 44, ${0.85 * alpha})`;
+        ctx.lineWidth = width + 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = hexToRgba(color, 0.78 * alpha);
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      };
+
+      // Outer 2-link arm: O -> A -> D
+      drawArm(anchor.x, anchor.y, jointA.x, jointA.y, 4.5, accent);
+      drawArm(jointA.x, jointA.y, draw.x, draw.y, 4.0, accent);
+
+      // Inner parallelogram arms: O -> B -> M and cross-link E -> M
+      drawArm(anchor.x, anchor.y, jointB.x, jointB.y, 2.8, ns.CONFIG.palette.green);
+      drawArm(jointB.x, jointB.y, mini.x, mini.y, 2.6, ns.CONFIG.palette.green);
+      drawArm(jointE.x, jointE.y, mini.x, mini.y, 2.4, "#8fb4cc");
+
+      // Pivot joints
+      const drawPivot = (x, y, r, color) => {
+        ctx.fillStyle = "#08121e";
+        ctx.strokeStyle = hexToRgba(color, 0.9 * alpha);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = hexToRgba("#e8f7ff", 0.9 * alpha);
+        ctx.beginPath();
+        ctx.arc(x, y, r * 0.38, 0, Math.PI * 2);
+        ctx.fill();
+      };
+
+      // Fixed anchor base O
+      drawPivot(anchor.x, anchor.y, 8, accent);
+      // Elbow A, inner elbow B, cross-link E
+      drawPivot(jointA.x, jointA.y, 5.5, accent);
+      drawPivot(jointB.x, jointB.y, 4.2, ns.CONFIG.palette.green);
+      drawPivot(jointE.x, jointE.y, 4.2, "#8fb4cc");
+
+      // Miniature Pointer M (input stylus)
+      ctx.save();
+      ctx.shadowColor = ns.CONFIG.palette.green;
+      ctx.shadowBlur = 10 * alpha;
+      drawPivot(mini.x, mini.y, 5, ns.CONFIG.palette.green);
+      ctx.restore();
+
+      // Drawing Pointer D (scaled output stylus)
+      ctx.save();
+      ctx.shadowColor = ns.CONFIG.palette.amber;
+      ctx.shadowBlur = 14 * alpha;
+      drawPivot(draw.x, draw.y, 6, ns.CONFIG.palette.amber);
+      ctx.restore();
 
       ctx.restore();
     }

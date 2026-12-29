@@ -25,6 +25,7 @@ window.Isotope = window.Isotope || {};
       this.audio = new ns.AudioEngine();
       this.input = new ns.InputManager(this.canvas);
       this.particles = new ns.ParticleSystem();
+      this.pantograph = new ns.Pantograph(64, 320, 2.2);
       this.player = new ns.PlayerProbe(0, 0);
 
       this.debugVisible = false;
@@ -107,6 +108,12 @@ window.Isotope = window.Isotope || {};
     _handleResize() {
       const rect = this.frameEl.getBoundingClientRect();
       this.renderer.resize(rect.width, rect.height);
+      const maxSpan = Math.hypot(this.renderer.width, this.renderer.height);
+      this.pantograph.setAnchor(
+        Math.max(44, this.renderer.width * 0.08),
+        this.renderer.height * 0.52,
+        maxSpan
+      );
       if (this.state.mode === ns.STATES.MENU || this.state.mode === ns.STATES.LEVELS) {
         this.player.reset(this.renderer.width * 0.5, this.renderer.height * 0.5);
       } else {
@@ -180,6 +187,7 @@ window.Isotope = window.Isotope || {};
       this.shake = 0;
       this.isotopes = [];
       this.particles.reset();
+      this.pantograph.resetTrace();
       this.input.clearActions();
 
       this.player.reset(this.renderer.width * 0.5, this.renderer.height * 0.5);
@@ -341,6 +349,9 @@ window.Isotope = window.Isotope || {};
       this.particles.update(dt, bounds.width, bounds.height);
 
       if (this.state.mode !== ns.STATES.PLAYING) {
+        const cx = this.renderer.width * 0.5 + Math.cos(this.renderer.time * 0.8) * 110;
+        const cy = this.renderer.height * 0.5 + Math.sin(this.renderer.time * 1.1) * 70;
+        this.pantograph.update(dt, cx, cy);
         for (let i = 0; i < this.isotopes.length; i += 1) {
           const node = this.isotopes[i];
           node.update(dt, bounds);
@@ -369,6 +380,7 @@ window.Isotope = window.Isotope || {};
       }
 
       this.player.update(dt, this.input, bounds, this.particles);
+      this.pantograph.update(dt, this.player.x, this.player.y);
 
       if (this.input.consumePulse() && this.player.triggerPulse()) {
         this.audio.playPulse();
@@ -463,6 +475,7 @@ window.Isotope = window.Isotope || {};
           state: this.state.mode,
           level: this.state.getCurrentLevel(),
           player: this.player,
+          pantograph: this.pantograph,
           isotopes: this.isotopes,
           particles: this.particles,
           input: this.input,
