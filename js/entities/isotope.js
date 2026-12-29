@@ -6,13 +6,15 @@ window.Isotope = window.Isotope || {};
   const { rand, clamp } = ns.utils;
 
   class IsotopeNode {
-    constructor(x, y, sector, isVolatile = false) {
+    constructor(x, y, sector, isVolatile = false, levelConfig = null) {
       this.x = x;
       this.y = y;
       this.isVolatile = isVolatile;
       this.radius = isVolatile ? rand(17, 21) : rand(13, 17);
 
-      const speedScale = 1 + (sector - 1) * 0.1;
+      const levelSpeed = levelConfig ? levelConfig.speedScale : 1;
+      const levelDecay = levelConfig ? levelConfig.decayScale : 1;
+      const speedScale = (1 + (sector - 1) * 0.1) * levelSpeed;
       const angle = rand(0, Math.PI * 2);
       const speed = rand(38, 86) * speedScale * (isVolatile ? 1.25 : 1);
       this.vx = Math.cos(angle) * speed;
@@ -22,9 +24,10 @@ window.Isotope = window.Isotope || {};
       this.orbitSpeed = rand(1.6, 3.2) * (Math.random() < 0.5 ? -1 : 1);
       this.electrons = isVolatile ? 3 : 2;
 
-      this.maxLifetime = isVolatile
+      const baseLife = isVolatile
         ? Math.max(4.6, 7.6 - sector * 0.3)
         : Math.max(6.2, 10.2 - sector * 0.35);
+      this.maxLifetime = Math.max(3.2, baseLife * levelDecay);
       this.lifetime = this.maxLifetime;
       this.pulsePhase = rand(0, Math.PI * 2);
       this.spawnScale = 0.05;

@@ -76,8 +76,11 @@
             </div>
 
             <div class="hud-actions">
-              <button id="btn-audio" class="icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle audio" aria-pressed="true">
+              <button id="btn-audio" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle sound" aria-pressed="true">
                 <span class="icon-glyph" id="audio-glyph">SND</span>
+              </button>
+              <button id="btn-fullscreen-hud" class="icon-btn" type="button" title="Toggle Fullscreen (F)" aria-label="Toggle fullscreen" aria-pressed="false">
+                <span class="icon-glyph" id="fs-hud-glyph">FS</span>
               </button>
               <button id="btn-debug" class="icon-btn" type="button" title="Toggle Telemetry (F3)" aria-label="Toggle telemetry" aria-pressed="false">
                 <span class="icon-glyph">FPS</span>
@@ -99,43 +102,126 @@
           <div class="debug-row"><span>VIEW</span><strong id="dbg-view">0×0</strong></div>
         </aside>
 
-        <!-- Title / Menu Overlay -->
-        <section id="overlay-menu" class="overlay-screen" aria-label="Main menu">
-          <div class="sci-panel menu-panel">
+        <!-- Futuristic Main Menu Overlay (floating over live animated cyclotron) -->
+        <section id="overlay-menu" class="overlay-screen overlay-menu-hero" aria-label="Main menu">
+          <!-- Top telemetry bar -->
+          <div class="menu-topbar">
             <div class="status-pill">
               <span class="pulse-dot"></span>
-              <span>CONTAINMENT FIELD ONLINE</span>
+              <span>CYCLOTRON ONLINE</span>
             </div>
 
-            <div class="title-lockup">
+            <div class="menu-top-utils">
+              <button id="btn-menu-audio" class="util-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle sound" aria-pressed="true">
+                <svg class="util-icon icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
+                <svg class="util-icon icon-sound-off hidden" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                  <line x1="23" y1="9" x2="17" y2="15" />
+                  <line x1="17" y1="9" x2="23" y2="15" />
+                </svg>
+                <span id="menu-audio-label">SOUND ON</span>
+              </button>
+
+              <button id="btn-menu-fullscreen" class="util-btn" type="button" title="Toggle Fullscreen (F)" aria-label="Toggle fullscreen" aria-pressed="false">
+                <svg class="util-icon icon-fs-enter" viewBox="0 0 24 24" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9" />
+                  <polyline points="9 21 3 21 3 15" />
+                  <line x1="21" y1="3" x2="14" y2="10" />
+                  <line x1="3" y1="21" x2="10" y2="14" />
+                </svg>
+                <svg class="util-icon icon-fs-exit hidden" viewBox="0 0 24 24" aria-hidden="true">
+                  <polyline points="4 14 10 14 10 20" />
+                  <polyline points="20 10 14 10 14 4" />
+                  <line x1="14" y1="10" x2="21" y2="3" />
+                  <line x1="3" y1="21" x2="10" y2="14" />
+                </svg>
+                <span id="menu-fs-label">FULLSCREEN</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Center Title & Primary Actions -->
+          <div class="menu-center-stage">
+            <div class="title-lockup hero-lockup">
+              <div class="title-eyebrow">
+                <span class="eyebrow-line"></span>
+                <span>PARTICLE CONTAINMENT UNIT // MK-IV</span>
+                <span class="eyebrow-line"></span>
+              </div>
               <img src="assets/images/isotope-icon.svg" alt="ISOTOPE emblem" class="hero-emblem" />
               <h1 class="game-title" data-text="ISOTOPE">ISOTOPE</h1>
               <p class="game-subtitle">Stabilize volatile nuclei. Prevent cascade failure.</p>
             </div>
 
-            <div class="menu-actions">
-              <button id="btn-start" class="btn btn-primary" type="button">
-                <span class="btn-text">INITIALIZE CORE</span>
-              </button>
+            <div class="active-level-chip" id="menu-selected-level">
+              <span class="hud-label">SELECTED SECTOR</span>
+              <span id="menu-level-badge" class="chip-value">01 // IGNITION</span>
             </div>
 
-            <div class="control-legend">
+            <div class="menu-actions hero-actions">
+              <button id="btn-start" class="btn btn-primary btn-hero" type="button">
+                <span class="btn-sheen" aria-hidden="true"></span>
+                <span class="btn-text">START GAME</span>
+              </button>
+              <button id="btn-levels" class="btn btn-secondary btn-hero-sub" type="button">
+                <span class="btn-text">LEVEL SELECT</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bottom Compact Controls Bar -->
+          <div class="menu-bottom-bar">
+            <div class="control-legend inline-legend">
               <div class="legend-item">
                 <kbd>WASD</kbd><span>/</span><kbd>ARROWS</kbd>
-                <span class="legend-desc">Move probe</span>
+                <span class="legend-desc">Move</span>
               </div>
               <div class="legend-item">
                 <kbd>SPACE</kbd><span>/</span><kbd>CLICK</kbd>
-                <span class="legend-desc">Emit stabilizing pulse</span>
-              </div>
-              <div class="legend-item">
-                <kbd>P</kbd><span>/</span><kbd>ESC</kbd>
-                <span class="legend-desc">Pause chamber</span>
+                <span class="legend-desc">Pulse</span>
               </div>
               <div class="legend-item">
                 <kbd>M</kbd>
-                <span class="legend-desc">Audio mute</span>
+                <span class="legend-desc">Sound</span>
               </div>
+              <div class="legend-item">
+                <kbd>F</kbd>
+                <span class="legend-desc">Fullscreen</span>
+              </div>
+              <div class="legend-item">
+                <kbd>P</kbd>
+                <span class="legend-desc">Pause</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Level Selection Overlay -->
+        <section id="overlay-levels" class="overlay-screen hidden" aria-label="Level selection">
+          <div class="sci-panel levels-panel">
+            <div class="levels-header">
+              <div class="levels-title-group">
+                <span class="hud-label accent-cyan">CYCLOTRON CONFIGURATION</span>
+                <h2 class="panel-heading">SELECT LEVEL</h2>
+              </div>
+              <button id="btn-levels-back" class="btn btn-ghost btn-sm" type="button">BACK</button>
+            </div>
+
+            <div id="level-grid" class="level-grid" role="listbox" aria-label="Reactor levels"></div>
+
+            <div class="levels-footer">
+              <div class="levels-summary">
+                <span class="hud-label">TARGET CHAMBER</span>
+                <span id="levels-selected-name" class="hud-value accent-cyan">01 // IGNITION</span>
+              </div>
+              <button id="btn-levels-launch" class="btn btn-primary" type="button">
+                <span class="btn-sheen" aria-hidden="true"></span>
+                <span class="btn-text">LAUNCH LEVEL</span>
+              </button>
             </div>
           </div>
         </section>

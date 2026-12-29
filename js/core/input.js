@@ -12,6 +12,7 @@ window.Isotope = window.Isotope || {};
       this.pulseQueued = false;
       this.onPauseToggle = null;
       this.onAudioToggle = null;
+      this.onFullscreenToggle = null;
       this.onDebugToggle = null;
       this.onUserGesture = null;
 
@@ -33,6 +34,10 @@ window.Isotope = window.Isotope || {};
         }
         if (code === "KeyM") {
           if (!e.repeat && this.onAudioToggle) this.onAudioToggle();
+          return;
+        }
+        if (code === "KeyF") {
+          if (!e.repeat && this.onFullscreenToggle) this.onFullscreenToggle();
           return;
         }
         if (code === "F3") {

@@ -3,7 +3,19 @@ window.Isotope = window.Isotope || {};
 (function (ns) {
   "use strict";
 
-  const { clamp, rand, dist, loadBestScore, saveBestScore } = ns.utils;
+  const {
+    clamp,
+    rand,
+    dist,
+    loadBestScore,
+    saveBestScore,
+    loadLevelBests,
+    saveLevelBest,
+    loadSelectedLevel,
+    saveSelectedLevel,
+    isFullscreen,
+    toggleFullscreen,
+  } = ns.utils;
 
   class Game {
     constructor() {
@@ -20,6 +32,9 @@ window.Isotope = window.Isotope || {};
       this.debugVisible = false;
       this.isotopes = [];
 
+      this.selectedLevelId = loadSelectedLevel();
+      this.levelBests = loadLevelBests();
+
       this.score = 0;
       this.bestScore = loadBestScore();
       this.sector = 1;
@@ -31,11 +46,14 @@ window.Isotope = window.Isotope || {};
 
       this.ui = new ns.UIController({
         onStart: () => this.startGame(),
+        onOpenLevels: () => this.openLevels(),
+        onSelectLevel: (id) => this.selectLevel(id),
         onResume: () => this.resumeGame(),
         onRestart: () => this.startGame(),
         onMenu: () => this.returnToMenu(),
         onPauseToggle: () => this.togglePause(),
         onAudioToggle: () => this.toggleAudio(),
+        onFullscreenToggle: () => this.toggleFullscreenMode(),
         onDebugToggle: () => this.toggleDebug(),
       });
 
@@ -47,6 +65,7 @@ window.Isotope = window.Isotope || {};
 
       this.input.onPauseToggle = () => this.togglePause();
       this.input.onAudioToggle = () => this.toggleAudio();
+      this.input.onFullscreenToggle = () => this.toggleFullscreenMode();
       this.input.onDebugToggle = () => this.toggleDebug();
       this.input.onUserGesture = () => this.audio.unlock();
 
@@ -58,7 +77,11 @@ window.Isotope = window.Isotope || {};
       });
 
       this._handleResize = this._handleResize.bind(this);
+      this._handleFullscreenChange = this._handleFullscreenChange.bind(this);
       window.addEventListener("resize", this._handleResize);
+      document.addEventListener("fullscreenchange", this._handleFullscreenChange);
+      document.addEventListener("webkitfullscreenchange", this._handleFullscreenChange);
+
       this._handleResize();
 
       this.particles.initAmbient(
@@ -67,17 +90,24 @@ window.Isotope = window.Isotope || {};
         ns.CONFIG.ambientDustCount
       );
       this._seedAttractIsotopes();
+      this.ui.updateSelectedLevel(this.getCurrentLevel());
+      this.ui.renderLevels(ns.LEVELS, this.selectedLevelId, this.levelBests);
       this.ui.setState(this.state);
       this.ui.setAudioEnabled(this.audio.enabled);
+      this.ui.setFullscreenState(isFullscreen());
       this.ui.setDebugVisible(this.debugVisible);
 
       this.loop.start();
     }
 
+    getCurrentLevel() {
+      return ns.LEVELS.find((l) => l.id === this.selectedLevelId) || ns.LEVELS[0];
+    }
+
     _handleResize() {
       const rect = this.frameEl.getBoundingClientRect();
       this.renderer.resize(rect.width, rect.height);
-      if (this.state === ns.STATES.MENU) {
+      if (this.state === ns.STATES.MENU || this.state === ns.STATES.LEVELS) {
         this.player.reset(this.renderer.width * 0.5, this.renderer.height * 0.5);
       } else {
         this.player.x = clamp(this.player.x, 28, this.renderer.width - 28);
@@ -88,14 +118,48 @@ window.Isotope = window.Isotope || {};
       }
     }
 
+    _handleFullscreenChange() {
+      this.ui.setFullscreenState(isFullscreen());
+      window.setTimeout(this._handleResize, 60);
+    }
+
+    toggleFullscreenMode() {
+      this.audio.unlock();
+      this.audio.playTone({ freq: 620, endFreq: 860, duration: 0.08, type: "triangle", gain: 0.05 });
+      toggleFullscreen(document.documentElement).then(() => {
+        this.ui.setFullscreenState(isFullscreen());
+      });
+    }
+
+    openLevels() {
+      this.audio.unlock();
+      this.audio.playTone({ freq: 480, endFreq: 680, duration: 0.09, type: "triangle", gain: 0.06 });
+      this.state = ns.STATES.LEVELS;
+      this.levelBests = loadLevelBests();
+      this.ui.renderLevels(ns.LEVELS, this.selectedLevelId, this.levelBests);
+      this.ui.setState(this.state);
+    }
+
+    selectLevel(levelId) {
+      this.audio.unlock();
+      const found = ns.LEVELS.find((l) => l.id === levelId);
+      if (!found) return;
+      this.selectedLevelId = found.id;
+      saveSelectedLevel(found.id);
+      this.audio.playTone({ freq: 380 + found.id * 70, endFreq: 560 + found.id * 80, duration: 0.08, type: "sine", gain: 0.06 });
+      this.ui.renderLevels(ns.LEVELS, this.selectedLevelId, this.levelBests);
+    }
+
     _seedAttractIsotopes() {
       this.isotopes = [];
+      const level = this.getCurrentLevel();
       for (let i = 0; i < 6; i += 1) {
         const node = new ns.IsotopeNode(
           rand(60, Math.max(120, this.renderer.width - 60)),
           rand(60, Math.max(120, this.renderer.height - 60)),
           1,
-          false
+          false,
+          level
         );
         node.lifetime = rand(4, 10);
         this.isotopes.push(node);
@@ -106,9 +170,10 @@ window.Isotope = window.Isotope || {};
       this.audio.unlock();
       this.audio.playStart();
 
+      const level = this.getCurrentLevel();
       this.state = ns.STATES.PLAYING;
       this.score = 0;
-      this.sector = 1;
+      this.sector = level.id;
       this.stabilizedCount = 0;
       this.integrity = 100;
       this.spawnTimer = 0.65;
@@ -119,7 +184,7 @@ window.Isotope = window.Isotope || {};
 
       this.player.reset(this.renderer.width * 0.5, this.renderer.height * 0.5);
 
-      for (let i = 0; i < 3; i += 1) {
+      for (let i = 0; i < level.initialSpawns; i += 1) {
         this._spawnIsotope();
       }
 
@@ -135,6 +200,10 @@ window.Isotope = window.Isotope || {};
     }
 
     togglePause() {
+      if (this.state === ns.STATES.LEVELS) {
+        this.returnToMenu();
+        return;
+      }
       if (this.state === ns.STATES.PLAYING) {
         this.state = ns.STATES.PAUSED;
         this.ui.setState(this.state);
@@ -148,6 +217,7 @@ window.Isotope = window.Isotope || {};
       this.particles.reset();
       this.input.clearActions();
       this._seedAttractIsotopes();
+      this.ui.updateSelectedLevel(this.getCurrentLevel());
       this.ui.setState(this.state);
     }
 
@@ -164,6 +234,7 @@ window.Isotope = window.Isotope || {};
 
     _spawnIsotope() {
       const cfg = ns.CONFIG.isotope;
+      const level = this.getCurrentLevel();
       const maxActive = cfg.maxActiveBase + Math.floor(this.sector * 1.4);
       if (this.isotopes.length >= maxActive) return;
 
@@ -171,16 +242,16 @@ window.Isotope = window.Isotope || {};
       let x = rand(margin, Math.max(margin + 10, this.renderer.width - margin));
       let y = rand(margin, Math.max(margin + 10, this.renderer.height - margin));
 
-      // Keep spawn safely away from player probe
       for (let tries = 0; tries < 6; tries += 1) {
         if (dist(x, y, this.player.x, this.player.y) > 150) break;
         x = rand(margin, Math.max(margin + 10, this.renderer.width - margin));
         y = rand(margin, Math.max(margin + 10, this.renderer.height - margin));
       }
 
-      const volatileChance = clamp((this.sector - 1) * 0.08, 0, 0.36);
+      const progressionBonus = Math.max(0, this.sector - level.id) * 0.05;
+      const volatileChance = clamp(level.volatileChance + progressionBonus, 0, 0.65);
       const isVolatile = Math.random() < volatileChance;
-      this.isotopes.push(new ns.IsotopeNode(x, y, this.sector, isVolatile));
+      this.isotopes.push(new ns.IsotopeNode(x, y, this.sector, isVolatile, level));
     }
 
     _applyDamage(amount, x, y) {
@@ -199,6 +270,10 @@ window.Isotope = window.Isotope || {};
       this.state = ns.STATES.GAME_OVER;
       this.audio.playGameOver();
 
+      const level = this.getCurrentLevel();
+      const levelBest = saveLevelBest(level.id, this.score);
+      this.levelBests[level.id] = levelBest;
+
       if (this.score > this.bestScore) {
         this.bestScore = Math.floor(this.score);
         saveBestScore(this.bestScore);
@@ -206,7 +281,7 @@ window.Isotope = window.Isotope || {};
 
       this.ui.updateGameOver({
         score: this.score,
-        best: this.bestScore,
+        best: Math.max(this.bestScore, levelBest),
         sector: this.sector,
         stabilized: this.stabilizedCount,
       });
@@ -230,10 +305,13 @@ window.Isotope = window.Isotope || {};
         return;
       }
 
-      // Update ambient background + attract mode isotopes
       this.particles.update(dt, bounds.width, bounds.height);
 
-      if (this.state === ns.STATES.MENU || this.state === ns.STATES.GAME_OVER) {
+      if (
+        this.state === ns.STATES.MENU ||
+        this.state === ns.STATES.LEVELS ||
+        this.state === ns.STATES.GAME_OVER
+      ) {
         for (let i = 0; i < this.isotopes.length; i += 1) {
           const node = this.isotopes[i];
           node.update(dt, bounds);
@@ -243,7 +321,6 @@ window.Isotope = window.Isotope || {};
         return;
       }
 
-      // Active gameplay simulation
       this.player.update(dt, this.input, bounds, this.particles);
 
       if (this.input.consumePulse() && this.player.triggerPulse()) {
@@ -251,11 +328,12 @@ window.Isotope = window.Isotope || {};
         this.particles.spawnBurst(this.player.x, this.player.y, ns.CONFIG.palette.cyan, 10, 90, 210);
       }
 
-      // Spawner
       const cfg = ns.CONFIG.isotope;
+      const level = this.getCurrentLevel();
+      const progressed = Math.max(0, this.sector - level.id);
       const interval = Math.max(
-        cfg.minSpawnInterval,
-        cfg.baseSpawnInterval - (this.sector - 1) * 0.14
+        level.minSpawnInterval,
+        level.spawnInterval - progressed * 0.1
       );
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0) {
@@ -263,7 +341,6 @@ window.Isotope = window.Isotope || {};
         this._spawnIsotope();
       }
 
-      // Pulse collision & isotope decay
       const pulseActive = this.player.pulseActiveTimer > 0;
       const pulseRadius = this.player.getPulseCurrentRadius();
       let combo = 0;
@@ -277,7 +354,9 @@ window.Isotope = window.Isotope || {};
           if (dPulse <= pulseRadius + node.radius * 0.8) {
             combo += 1;
             const bonus = node.isVolatile ? 1.5 : 1;
-            const gained = Math.round(cfg.stabilizePoints * bonus * (1 + (combo - 1) * 0.25));
+            const gained = Math.round(
+              cfg.stabilizePoints * level.scoreMult * bonus * (1 + (combo - 1) * 0.25)
+            );
             this.score += gained;
             this.stabilizedCount += 1;
             this.integrity = Math.min(100, this.integrity + 1.5);
@@ -286,7 +365,7 @@ window.Isotope = window.Isotope || {};
             this.audio.playStabilize(combo);
             this.isotopes.splice(i, 1);
 
-            const nextSector = 1 + Math.floor(this.stabilizedCount / 10);
+            const nextSector = level.id + Math.floor(this.stabilizedCount / 10);
             if (nextSector > this.sector) {
               this.sector = nextSector;
               this.audio.playSectorUp();
@@ -301,7 +380,6 @@ window.Isotope = window.Isotope || {};
           }
         }
 
-        // Direct collision with unstable node
         const dPlayer = dist(node.x, node.y, this.player.x, this.player.y);
         if (dPlayer <= node.radius * 0.85 + this.player.radius && this.player.invulnTimer <= 0) {
           this.player.invulnTimer = ns.CONFIG.player.invulnTime;
@@ -310,7 +388,6 @@ window.Isotope = window.Isotope || {};
           continue;
         }
 
-        // Decay timer expired
         if (node.lifetime <= 0) {
           this._applyDamage(cfg.decayDamage, node.x, node.y);
           this.isotopes.splice(i, 1);
@@ -342,6 +419,7 @@ window.Isotope = window.Isotope || {};
       this.renderer.render(
         {
           state: this.state,
+          level: this.getCurrentLevel(),
           player: this.player,
           isotopes: this.isotopes,
           particles: this.particles,

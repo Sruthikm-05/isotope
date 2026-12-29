@@ -7,6 +7,7 @@ window.Isotope = window.Isotope || {};
 
   class UIController {
     constructor(handlers) {
+      this.handlers = handlers;
       this.els = {
         hud: document.getElementById("hud"),
         hudScore: document.getElementById("hud-score"),
@@ -19,6 +20,8 @@ window.Isotope = window.Isotope || {};
 
         btnAudio: document.getElementById("btn-audio"),
         audioGlyph: document.getElementById("audio-glyph"),
+        btnFullscreenHud: document.getElementById("btn-fullscreen-hud"),
+        fsHudGlyph: document.getElementById("fs-hud-glyph"),
         btnDebug: document.getElementById("btn-debug"),
         btnPause: document.getElementById("btn-pause"),
 
@@ -31,8 +34,21 @@ window.Isotope = window.Isotope || {};
         dbgView: document.getElementById("dbg-view"),
 
         overlayMenu: document.getElementById("overlay-menu"),
+        overlayLevels: document.getElementById("overlay-levels"),
         overlayPause: document.getElementById("overlay-pause"),
         overlayGameOver: document.getElementById("overlay-gameover"),
+
+        menuLevelBadge: document.getElementById("menu-level-badge"),
+        menuSelectedLevel: document.getElementById("menu-selected-level"),
+        btnMenuAudio: document.getElementById("btn-menu-audio"),
+        menuAudioLabel: document.getElementById("menu-audio-label"),
+        btnMenuFullscreen: document.getElementById("btn-menu-fullscreen"),
+        menuFsLabel: document.getElementById("menu-fs-label"),
+
+        levelGrid: document.getElementById("level-grid"),
+        levelsSelectedName: document.getElementById("levels-selected-name"),
+        btnLevelsBack: document.getElementById("btn-levels-back"),
+        btnLevelsLaunch: document.getElementById("btn-levels-launch"),
 
         finalScore: document.getElementById("final-score"),
         finalBest: document.getElementById("final-best"),
@@ -40,6 +56,7 @@ window.Isotope = window.Isotope || {};
         finalStabilized: document.getElementById("final-stabilized"),
 
         btnStart: document.getElementById("btn-start"),
+        btnLevels: document.getElementById("btn-levels"),
         btnResume: document.getElementById("btn-resume"),
         btnRestartPause: document.getElementById("btn-restart-pause"),
         btnMenuPause: document.getElementById("btn-menu-pause"),
@@ -57,26 +74,94 @@ window.Isotope = window.Isotope || {};
 
     _bindButtons(handlers) {
       this.els.btnStart.addEventListener("click", handlers.onStart);
+      this.els.btnLevels.addEventListener("click", handlers.onOpenLevels);
+      this.els.btnLevelsBack.addEventListener("click", handlers.onMenu);
+      this.els.btnLevelsLaunch.addEventListener("click", handlers.onStart);
+
       this.els.btnResume.addEventListener("click", handlers.onResume);
       this.els.btnRestartPause.addEventListener("click", handlers.onRestart);
       this.els.btnMenuPause.addEventListener("click", handlers.onMenu);
       this.els.btnRestart.addEventListener("click", handlers.onRestart);
       this.els.btnMenuOver.addEventListener("click", handlers.onMenu);
+
       this.els.btnPause.addEventListener("click", handlers.onPauseToggle);
       this.els.btnAudio.addEventListener("click", handlers.onAudioToggle);
+      this.els.btnMenuAudio.addEventListener("click", handlers.onAudioToggle);
+      this.els.btnFullscreenHud.addEventListener("click", handlers.onFullscreenToggle);
+      this.els.btnMenuFullscreen.addEventListener("click", handlers.onFullscreenToggle);
       this.els.btnDebug.addEventListener("click", handlers.onDebugToggle);
     }
 
     setState(state) {
       const S = ns.STATES;
       this.els.overlayMenu.classList.toggle("hidden", state !== S.MENU);
+      this.els.overlayLevels.classList.toggle("hidden", state !== S.LEVELS);
       this.els.overlayPause.classList.toggle("hidden", state !== S.PAUSED);
       this.els.overlayGameOver.classList.toggle("hidden", state !== S.GAME_OVER);
-      this.els.hud.classList.toggle("hidden", state === S.MENU);
+      this.els.hud.classList.toggle("hidden", state === S.MENU || state === S.LEVELS);
 
       const showTouch = state === S.PLAYING && (isTouchDevice() || window.innerWidth <= 768);
       this.els.touchControls.classList.toggle("hidden", !showTouch);
       this.els.touchControls.setAttribute("aria-hidden", String(!showTouch));
+    }
+
+    renderLevels(levels, selectedId, levelBests) {
+      const grid = this.els.levelGrid;
+      grid.innerHTML = "";
+
+      for (let i = 0; i < levels.length; i += 1) {
+        const lvl = levels[i];
+        const isSelected = lvl.id === selectedId;
+        const best = Number(levelBests[lvl.id] || 0);
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `level-card${isSelected ? " selected" : ""}`;
+        card.style.setProperty("--card-accent", lvl.accent);
+        card.setAttribute("role", "option");
+        card.setAttribute("aria-selected", String(isSelected));
+
+        let pips = "";
+        for (let p = 1; p <= 5; p += 1) {
+          pips += `<span class="diff-pip${p <= lvl.difficulty ? " active" : ""}"></span>`;
+        }
+
+        card.innerHTML = `
+          <div class="level-card-top">
+            <span class="level-code">SECTOR ${lvl.code}</span>
+            ${isSelected ? '<span class="level-selected-tag">SELECTED</span>' : ""}
+          </div>
+          <div class="level-name">${lvl.name}</div>
+          <div class="level-desc">${lvl.subtitle}</div>
+          <div class="level-diff" aria-label="Difficulty ${lvl.difficulty} of 5">${pips}</div>
+          <div class="level-meta">
+            <span>MULT <strong>${lvl.scoreMult.toFixed(2)}×</strong></span>
+            <span>BEST <strong>${formatScore(best)}</strong></span>
+          </div>
+        `;
+
+        card.addEventListener("click", () => {
+          this.handlers.onSelectLevel(lvl.id);
+        });
+        card.addEventListener("dblclick", () => {
+          this.handlers.onSelectLevel(lvl.id);
+          this.handlers.onStart();
+        });
+
+        grid.appendChild(card);
+      }
+
+      const activeLevel = levels.find((l) => l.id === selectedId) || levels[0];
+      this.updateSelectedLevel(activeLevel);
+    }
+
+    updateSelectedLevel(level) {
+      if (!level) return;
+      const label = `${level.code} // ${level.name}`;
+      this.els.menuLevelBadge.textContent = label;
+      this.els.menuSelectedLevel.style.setProperty("--accent-level", level.accent);
+      this.els.levelsSelectedName.textContent = label;
+      this.els.levelsSelectedName.style.color = level.accent;
     }
 
     updateHUD({ score, sector, integrity, pulseCharge }) {
@@ -105,6 +190,29 @@ window.Isotope = window.Isotope || {};
     setAudioEnabled(enabled) {
       this.els.btnAudio.setAttribute("aria-pressed", String(enabled));
       this.els.audioGlyph.textContent = enabled ? "SND" : "OFF";
+
+      this.els.btnMenuAudio.setAttribute("aria-pressed", String(enabled));
+      this.els.menuAudioLabel.textContent = enabled ? "SOUND ON" : "SOUND OFF";
+      const onIcon = this.els.btnMenuAudio.querySelector(".icon-sound-on");
+      const offIcon = this.els.btnMenuAudio.querySelector(".icon-sound-off");
+      if (onIcon && offIcon) {
+        onIcon.classList.toggle("hidden", !enabled);
+        offIcon.classList.toggle("hidden", enabled);
+      }
+    }
+
+    setFullscreenState(isFullscreen) {
+      this.els.btnMenuFullscreen.setAttribute("aria-pressed", String(isFullscreen));
+      this.els.menuFsLabel.textContent = isFullscreen ? "EXIT FULL" : "FULLSCREEN";
+      const enterIcon = this.els.btnMenuFullscreen.querySelector(".icon-fs-enter");
+      const exitIcon = this.els.btnMenuFullscreen.querySelector(".icon-fs-exit");
+      if (enterIcon && exitIcon) {
+        enterIcon.classList.toggle("hidden", isFullscreen);
+        exitIcon.classList.toggle("hidden", !isFullscreen);
+      }
+
+      this.els.btnFullscreenHud.setAttribute("aria-pressed", String(isFullscreen));
+      this.els.fsHudGlyph.textContent = isFullscreen ? "EX" : "FS";
     }
 
     setDebugVisible(visible) {

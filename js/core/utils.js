@@ -52,6 +52,86 @@ window.Isotope = window.Isotope || {};
       }
     },
 
+    loadLevelBests() {
+      try {
+        const raw = window.localStorage.getItem(ns.CONFIG.storageLevelBestKey);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (_err) {
+        return {};
+      }
+    },
+
+    saveLevelBest(levelId, score) {
+      const map = utils.loadLevelBests();
+      const current = Number(map[levelId] || 0);
+      const floored = Math.floor(score);
+      if (floored > current) {
+        map[levelId] = floored;
+        try {
+          window.localStorage.setItem(ns.CONFIG.storageLevelBestKey, JSON.stringify(map));
+        } catch (_err) {
+          // Ignore storage errors.
+        }
+      }
+      return Math.max(current, floored);
+    },
+
+    loadSelectedLevel() {
+      try {
+        const raw = window.localStorage.getItem(ns.CONFIG.storageSelectedLevelKey);
+        const parsed = parseInt(raw || "1", 10);
+        if (Number.isFinite(parsed) && parsed >= 1 && parsed <= ns.LEVELS.length) {
+          return parsed;
+        }
+      } catch (_err) {
+        // Ignore storage errors.
+      }
+      return 1;
+    },
+
+    saveSelectedLevel(levelId) {
+      try {
+        window.localStorage.setItem(ns.CONFIG.storageSelectedLevelKey, String(levelId));
+      } catch (_err) {
+        // Ignore storage errors.
+      }
+    },
+
+    isFullscreen() {
+      return Boolean(
+        document.fullscreenElement ||
+          document.webkitFullscreenElement ||
+          document.mozFullScreenElement ||
+          document.msFullscreenElement
+      );
+    },
+
+    toggleFullscreen(targetEl) {
+      const doc = document;
+      const el = targetEl || doc.documentElement;
+      if (utils.isFullscreen()) {
+        const exit =
+          doc.exitFullscreen ||
+          doc.webkitExitFullscreen ||
+          doc.mozCancelFullScreen ||
+          doc.msExitFullscreen;
+        if (exit) {
+          return Promise.resolve(exit.call(doc)).catch(() => {});
+        }
+        return Promise.resolve();
+      }
+      const req =
+        el.requestFullscreen ||
+        el.webkitRequestFullscreen ||
+        el.mozRequestFullScreen ||
+        el.msRequestFullscreen;
+      if (req) {
+        return Promise.resolve(req.call(el)).catch(() => {});
+      }
+      return Promise.resolve();
+    },
+
     isTouchDevice() {
       return (
         window.matchMedia("(pointer: coarse)").matches ||
