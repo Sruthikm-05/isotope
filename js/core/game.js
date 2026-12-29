@@ -27,6 +27,7 @@ window.Isotope = window.Isotope || {};
       this.particles = new ns.ParticleSystem();
       this.pantograph = new ns.Pantograph(64, 320, 2.2);
       this.blueprint = new ns.BlueprintPattern();
+      this.ringObstacles = new ns.RingObstacleSystem();
       this.player = new ns.PlayerProbe(0, 0);
 
       this.debugVisible = false;
@@ -130,6 +131,7 @@ window.Isotope = window.Isotope || {};
         Math.min(this.renderer.width, this.renderer.height) * 0.28,
         level.traceTolerance || 32
       );
+      this.ringObstacles.build(level.id, this.renderer.width, this.renderer.height);
       } else {
         this.player.x = clamp(this.player.x, 28, this.renderer.width - 28);
         this.player.y = clamp(this.player.y, 28, this.renderer.height - 28);
@@ -227,6 +229,7 @@ window.Isotope = window.Isotope || {};
         Math.min(this.renderer.width, this.renderer.height) * 0.28,
         level.traceTolerance || 32
       );
+      this.ringObstacles.build(level.id, this.renderer.width, this.renderer.height);
 
       for (let i = 0; i < level.initialSpawns; i += 1) {
         this._spawnIsotope();
@@ -423,6 +426,18 @@ window.Isotope = window.Isotope || {};
 
       this.player.update(dt, this.input, bounds, this.particles);
       this.pantograph.update(dt, this.player.x, this.player.y, bounds);
+      this.ringObstacles.update(dt, bounds.width, bounds.height, this.particles);
+
+      // Ring obstacle collision blocks tracking route and increases pressure
+      const hitOb = this.ringObstacles.checkCollision(
+        this.pantograph.draw.x,
+        this.pantograph.draw.y,
+        10
+      );
+      if (hitOb) {
+        this._addPressure(level.id === 1 ? 8 : 14, hitOb.x, hitOb.y);
+        if (this.state.mode !== ns.STATES.PLAYING) return;
+      }
 
       const bpResult = this.blueprint.update(this.pantograph.draw.x, this.pantograph.draw.y);
       const isMoving = Math.hypot(this.player.vx, this.player.vy) > 20;
@@ -585,6 +600,7 @@ window.Isotope = window.Isotope || {};
           player: this.player,
           pantograph: this.pantograph,
           blueprint: this.blueprint,
+          ringObstacles: this.ringObstacles,
           isotopes: this.isotopes,
           particles: this.particles,
           input: this.input,

@@ -93,4 +93,94 @@ window.Isotope = window.Isotope || {};
   }
 
   ns.IsotopeNode = IsotopeNode;
+
+  /**
+   * Moving decaying obstacle particles orbiting cyclotron rings at different
+   * directions & speeds with even angular spacing to keep routes passable.
+   */
+  class RingObstacleSystem {
+    constructor() {
+      this.obstacles = [];
+    }
+
+    build(levelId, width, height) {
+      this.obstacles = [];
+      const maxR = Math.min(width, height) * 0.34;
+      const ringSpecs =
+        levelId === 1
+          ? [
+              { r: maxR * 0.52, count: 2, speed: 0.68, dir: 1 },
+              { r: maxR * 0.84, count: 2, speed: 0.5, dir: -1 },
+            ]
+          : [
+              { r: maxR * 0.42, count: 3, speed: 1.15, dir: 1 },
+              { r: maxR * 0.68, count: 3, speed: 0.9, dir: -1 },
+              { r: maxR * 0.92, count: 4, speed: 0.72, dir: 1 },
+            ];
+
+      for (let rIdx = 0; rIdx < ringSpecs.length; rIdx += 1) {
+        const spec = ringSpecs[rIdx];
+        const spacing = (Math.PI * 2) / spec.count;
+        for (let i = 0; i < spec.count; i += 1) {
+          this.obstacles.push({
+            ringRadius: spec.r,
+            angle: i * spacing + rIdx * 0.45,
+            speed: spec.speed * spec.dir,
+            radius: levelId === 1 ? 10 : 12,
+            x: width * 0.5,
+            y: height * 0.5,
+            trailTimer: 0,
+            energy: 1.0,
+            pulsePhase: rand(0, Math.PI * 2),
+            hitCooldown: 0,
+          });
+        }
+      }
+    }
+
+    update(dt, width, height, particles) {
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+
+      for (let i = 0; i < this.obstacles.length; i += 1) {
+        const ob = this.obstacles[i];
+        ob.angle += ob.speed * dt;
+        ob.pulsePhase += dt * 6;
+        ob.energy = 0.55 + 0.45 * Math.abs(Math.sin(ob.pulsePhase * 0.5));
+        ob.x = cx + Math.cos(ob.angle) * ob.ringRadius;
+        ob.y = cy + Math.sin(ob.angle) * ob.ringRadius;
+
+        if (ob.hitCooldown > 0) {
+          ob.hitCooldown = Math.max(0, ob.hitCooldown - dt);
+        }
+
+        if (particles) {
+          ob.trailTimer += dt;
+          if (ob.trailTimer >= 0.05) {
+            ob.trailTimer = 0;
+            particles.spawnTrail(ob.x, ob.y, ob.speed > 0 ? ns.CONFIG.palette.amber : ns.CONFIG.palette.danger);
+          }
+        }
+      }
+    }
+
+    /**
+     * Checks collision between a pointer (e.g., pantograph drawing pointer D)
+     * and any ring obstacle. Returns the colliding obstacle or null.
+     */
+    checkCollision(px, py, pointerRadius = 10) {
+      for (let i = 0; i < this.obstacles.length; i += 1) {
+        const ob = this.obstacles[i];
+        if (ob.hitCooldown > 0) continue;
+        const d = Math.hypot(px - ob.x, py - ob.y);
+        if (d <= ob.radius + pointerRadius) {
+          ob.hitCooldown = 0.65;
+          return ob;
+        }
+      }
+      return null;
+    }
+  }
+
+  ns.RingObstacleSystem = RingObstacleSystem;
 })(window.Isotope);

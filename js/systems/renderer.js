@@ -96,6 +96,9 @@ window.Isotope = window.Isotope || {};
       }
       this._drawPulseWave(ctx, scene.player);
       this._drawIsotopes(ctx, scene.isotopes);
+      if (scene.ringObstacles && scene.state === ns.STATES.PLAYING) {
+        this._drawRingObstacles(ctx, scene.ringObstacles);
+      }
       if (!isMenuView) {
         this._drawPlayer(ctx, scene.player);
       }
@@ -961,6 +964,39 @@ window.Isotope = window.Isotope || {};
       ctx.arc(player.pulseOriginX, player.pulseOriginY, radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    }
+
+    _drawRingObstacles(ctx, system) {
+      const obs = system.obstacles;
+      for (let i = 0; i < obs.length; i += 1) {
+        const ob = obs[i];
+        const color = ob.speed > 0 ? ns.CONFIG.palette.amber : ns.CONFIG.palette.danger;
+        const r = ob.radius * (0.9 + ob.energy * 0.2);
+
+        ctx.save();
+        ctx.translate(ob.x, ob.y);
+
+        // Outer warning halo
+        ctx.strokeStyle = hexToRgba(color, 0.5);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Glowing decaying core
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     _drawIsotopes(ctx, isotopes) {
