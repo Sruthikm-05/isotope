@@ -1,0 +1,71 @@
+window.Isotope = window.Isotope || {};
+
+(function (ns) {
+  "use strict";
+
+  const { rand, clamp } = ns.utils;
+
+  class IsotopeNode {
+    constructor(x, y, sector, isVolatile = false) {
+      this.x = x;
+      this.y = y;
+      this.isVolatile = isVolatile;
+      this.radius = isVolatile ? rand(17, 21) : rand(13, 17);
+
+      const speedScale = 1 + (sector - 1) * 0.1;
+      const angle = rand(0, Math.PI * 2);
+      const speed = rand(38, 86) * speedScale * (isVolatile ? 1.25 : 1);
+      this.vx = Math.cos(angle) * speed;
+      this.vy = Math.sin(angle) * speed;
+
+      this.orbitAngle = rand(0, Math.PI * 2);
+      this.orbitSpeed = rand(1.6, 3.2) * (Math.random() < 0.5 ? -1 : 1);
+      this.electrons = isVolatile ? 3 : 2;
+
+      this.maxLifetime = isVolatile
+        ? Math.max(4.6, 7.6 - sector * 0.3)
+        : Math.max(6.2, 10.2 - sector * 0.35);
+      this.lifetime = this.maxLifetime;
+      this.pulsePhase = rand(0, Math.PI * 2);
+      this.spawnScale = 0.05;
+    }
+
+    update(dt, bounds) {
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.orbitAngle += this.orbitSpeed * dt;
+      this.pulsePhase += dt * 5;
+      this.lifetime -= dt;
+      this.spawnScale = clamp(this.spawnScale + dt * 5.2, 0.05, 1);
+
+      const pad = this.radius + 16;
+      if (this.x < pad) {
+        this.x = pad;
+        this.vx = Math.abs(this.vx);
+      } else if (this.x > bounds.width - pad) {
+        this.x = bounds.width - pad;
+        this.vx = -Math.abs(this.vx);
+      }
+      if (this.y < pad) {
+        this.y = pad;
+        this.vy = Math.abs(this.vy);
+      } else if (this.y > bounds.height - pad) {
+        this.y = bounds.height - pad;
+        this.vy = -Math.abs(this.vy);
+      }
+    }
+
+    getDangerRatio() {
+      return clamp(1 - this.lifetime / this.maxLifetime, 0, 1);
+    }
+
+    getColor() {
+      const ratio = this.getDangerRatio();
+      if (this.isVolatile || ratio > 0.72) return ns.CONFIG.palette.danger;
+      if (ratio > 0.44) return ns.CONFIG.palette.amber;
+      return ns.CONFIG.palette.green;
+    }
+  }
+
+  ns.IsotopeNode = IsotopeNode;
+})(window.Isotope);
