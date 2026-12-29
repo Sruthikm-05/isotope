@@ -30,11 +30,9 @@ window.Isotope = window.Isotope || {};
       this.ringObstacles = new ns.RingObstacleSystem();
       this.player = new ns.PlayerProbe(0, 0);
 
-      this.debugVisible = false;
       this.isotopes = [];
       this.spawnTimer = 0.8;
       this.shake = 0;
-      this.telemetryTimer = 0;
 
       this.ui = new ns.UIController({
         onStart: () => this.startGame(),
@@ -47,7 +45,6 @@ window.Isotope = window.Isotope || {};
         onPauseToggle: () => this.togglePause(),
         onAudioToggle: () => this.toggleAudio(),
         onFullscreenToggle: () => this.toggleFullscreenMode(),
-        onDebugToggle: () => this.toggleDebug(),
       });
 
       // Keep UI overlays synchronized whenever centralized state changes mode
@@ -71,7 +68,6 @@ window.Isotope = window.Isotope || {};
           this.restartLevel();
         }
       };
-      this.input.onDebugToggle = () => this.toggleDebug();
       this.input.onUserGesture = () => this.audio.unlock();
 
       this.loop = new ns.GameLoop({
@@ -108,7 +104,6 @@ window.Isotope = window.Isotope || {};
       this.ui.setState(this.state.mode);
       this.ui.setAudioEnabled(this.audio.enabled);
       this.ui.setFullscreenState(isFullscreen());
-      this.ui.setDebugVisible(this.debugVisible);
       this.loop.start();
     }
 
@@ -577,7 +572,6 @@ window.Isotope = window.Isotope || {};
 
       this._syncHUD();
       this._updateTutorialBanner();
-      this._updateTelemetry(dt);
     }
 
     _updateTutorialBanner() {
@@ -604,23 +598,6 @@ window.Isotope = window.Isotope || {};
           "Trace the remaining Blueprint Path or stabilize isotopes while keeping Pressure below 100%."
         );
       }
-    }
-
-    _updateTelemetry(dt) {
-      if (!this.debugVisible) return;
-      this.telemetryTimer += dt;
-      if (this.telemetryTimer < 0.12) return;
-      this.telemetryTimer = 0;
-
-      this.ui.updateTelemetry({
-        fps: this.loop.fps,
-        dtMs: this.loop.frameTimeMs,
-        entities: this.isotopes.length + 1,
-        particles: this.particles.count,
-        dpr: this.renderer.dpr,
-        width: this.renderer.width,
-        height: this.renderer.height,
-      });
     }
 
     render() {

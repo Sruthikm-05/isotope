@@ -50,6 +50,9 @@ window.Isotope = window.Isotope || {};
     }
 
     spawnTrail(x, y, color) {
+      if (this.particles.length > 220) {
+        this.particles.shift();
+      }
       this.particles.push({
         x: x + rand(-3, 3),
         y: y + rand(-3, 3),

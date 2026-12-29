@@ -29,16 +29,7 @@ window.Isotope = window.Isotope || {};
         audioGlyph: document.getElementById("audio-glyph"),
         btnFullscreenHud: document.getElementById("btn-fullscreen-hud"),
         fsHudGlyph: document.getElementById("fs-hud-glyph"),
-        btnDebug: document.getElementById("btn-debug"),
         btnPause: document.getElementById("btn-pause"),
-
-        debugPanel: document.getElementById("debug-panel"),
-        dbgFps: document.getElementById("dbg-fps"),
-        dbgDt: document.getElementById("dbg-dt"),
-        dbgEntities: document.getElementById("dbg-entities"),
-        dbgParticles: document.getElementById("dbg-particles"),
-        dbgDpr: document.getElementById("dbg-dpr"),
-        dbgView: document.getElementById("dbg-view"),
 
         overlayMenu: document.getElementById("overlay-menu"),
         overlayLevels: document.getElementById("overlay-levels"),
@@ -116,7 +107,6 @@ window.Isotope = window.Isotope || {};
       this.els.btnMenuAudio.addEventListener("click", handlers.onAudioToggle);
       this.els.btnFullscreenHud.addEventListener("click", handlers.onFullscreenToggle);
       this.els.btnMenuFullscreen.addEventListener("click", handlers.onFullscreenToggle);
-      this.els.btnDebug.addEventListener("click", handlers.onDebugToggle);
     }
 
     setState(state) {
@@ -300,20 +290,6 @@ window.Isotope = window.Isotope || {};
         this.els.tutorialStepTag.textContent = tag;
         this.els.tutorialStepText.textContent = text;
       }
-    }
-
-    setDebugVisible(visible) {
-      this.els.debugPanel.classList.toggle("hidden", !visible);
-      this.els.btnDebug.setAttribute("aria-pressed", String(visible));
-    }
-
-    updateTelemetry({ fps, dtMs, entities, particles, dpr, width, height }) {
-      this.els.dbgFps.textContent = String(Math.round(fps));
-      this.els.dbgDt.textContent = `${dtMs.toFixed(1)} ms`;
-      this.els.dbgEntities.textContent = String(entities);
-      this.els.dbgParticles.textContent = String(particles);
-      this.els.dbgDpr.textContent = dpr.toFixed(1);
-      this.els.dbgView.textContent = `${width}×${height}`;
     }
   }
 
