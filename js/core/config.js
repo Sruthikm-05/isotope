@@ -125,9 +125,11 @@ window.Isotope = window.Isotope || {};
 
     player: {
       radius: 16,
-      accel: 1550,
-      maxSpeed: 380,
+      accel: 1650,
+      maxSpeed: 400,
       drag: 0.88,
+      sensitivity: 1.0,
+      mouseFollowSpeed: 12,
       pulseRadius: 145,
       pulseCooldown: 0.72,
       pulseDuration: 0.34,

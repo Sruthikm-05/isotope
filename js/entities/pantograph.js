@@ -134,8 +134,15 @@ window.Isotope = window.Isotope || {};
       this.jointB.y = oy + (this.draw.y - this.jointA.y) / this.scale;
     }
 
-    update(dt, targetWorldX, targetWorldY) {
-      const targetMini = this.worldToMiniature(targetWorldX, targetWorldY);
+    update(dt, targetWorldX, targetWorldY, bounds = null) {
+      let wx = targetWorldX;
+      let wy = targetWorldY;
+      if (bounds) {
+        const pad = 24;
+        wx = clamp(wx, pad, Math.max(pad, bounds.width - pad));
+        wy = clamp(wy, pad, Math.max(pad, bounds.height - pad));
+      }
+      const targetMini = this.worldToMiniature(wx, wy);
       const lerpFactor = Math.min(1, dt * 16);
       const nx = this.mini.x + (targetMini.x - this.mini.x) * lerpFactor;
       const ny = this.mini.y + (targetMini.y - this.mini.y) * lerpFactor;

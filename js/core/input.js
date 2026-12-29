@@ -7,8 +7,9 @@ window.Isotope = window.Isotope || {};
     constructor(canvas) {
       this.canvas = canvas;
       this.keys = new Set();
-      this.pointer = { x: 0, y: 0, active: false };
+      this.pointer = { x: 0, y: 0, active: false, down: false, followMode: false };
       this.touchStick = { active: false, pointerId: null, originX: 0, originY: 0, x: 0, y: 0 };
+      this.sensitivity = ns.CONFIG.player.sensitivity || 1.0;
       this.pulseQueued = false;
       this.onPauseToggle = null;
       this.onAudioToggle = null;
@@ -50,8 +51,20 @@ window.Isotope = window.Isotope || {};
           if (!e.repeat && this.onDebugToggle) this.onDebugToggle();
           return;
         }
+        if (code === "BracketLeft") {
+          this.setSensitivity(this.sensitivity - 0.15);
+          return;
+        }
+        if (code === "BracketRight") {
+          this.setSensitivity(this.sensitivity + 0.15);
+          return;
+        }
         if (code === "Space" && !e.repeat) {
           this.pulseQueued = true;
+        }
+
+        if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(code)) {
+          this.pointer.followMode = false;
         }
 
         this.keys.add(code);
@@ -71,6 +84,9 @@ window.Isotope = window.Isotope || {};
         this.pointer.x = e.clientX - rect.left;
         this.pointer.y = e.clientY - rect.top;
         this.pointer.active = true;
+        if (e.pointerType === "mouse" || this.pointer.down) {
+          this.pointer.followMode = true;
+        }
       });
 
       this.canvas.addEventListener("pointerdown", (e) => {
@@ -79,13 +95,22 @@ window.Isotope = window.Isotope || {};
         this.pointer.x = e.clientX - rect.left;
         this.pointer.y = e.clientY - rect.top;
         this.pointer.active = true;
+        this.pointer.down = true;
+        if (e.pointerType === "mouse") {
+          this.pointer.followMode = true;
+        }
         if (e.button === 0) {
           this.pulseQueued = true;
         }
       });
 
+      window.addEventListener("pointerup", () => {
+        this.pointer.down = false;
+      });
+
       this.canvas.addEventListener("pointerleave", () => {
         this.pointer.active = false;
+        this.pointer.followMode = false;
       });
     }
 
@@ -144,6 +169,11 @@ window.Isotope = window.Isotope || {};
       this.touchStick.y = 0;
       const el = knobEl || this._stickKnobEl;
       if (el) el.style.transform = "translate(0px, 0px)";
+    }
+
+    setSensitivity(value) {
+      this.sensitivity = ns.utils.clamp(value, 0.4, 2.2);
+      return this.sensitivity;
     }
 
     getMoveVector() {

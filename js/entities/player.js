@@ -36,40 +36,64 @@ window.Isotope = window.Isotope || {};
 
     update(dt, input, bounds, particles) {
       const cfg = ns.CONFIG.player;
+      const sens = input.sensitivity || 1.0;
       const move = input.getMoveVector();
+      const hasDirectionalInput = Math.abs(move.x) > 0.01 || Math.abs(move.y) > 0.01;
+      const pad = this.radius + 16;
 
-      this.vx += move.x * cfg.accel * dt;
-      this.vy += move.y * cfg.accel * dt;
+      if (hasDirectionalInput) {
+        this.vx += move.x * cfg.accel * sens * dt;
+        this.vy += move.y * cfg.accel * sens * dt;
 
-      const damping = Math.pow(cfg.drag, dt * 60);
-      this.vx *= damping;
-      this.vy *= damping;
+        const damping = Math.pow(cfg.drag, dt * 60);
+        this.vx *= damping;
+        this.vy *= damping;
 
-      const speed = Math.hypot(this.vx, this.vy);
-      if (speed > cfg.maxSpeed) {
-        this.vx = (this.vx / speed) * cfg.maxSpeed;
-        this.vy = (this.vy / speed) * cfg.maxSpeed;
+        const maxSpd = cfg.maxSpeed * sens;
+        const speed = Math.hypot(this.vx, this.vy);
+        if (speed > maxSpd) {
+          this.vx = (this.vx / speed) * maxSpd;
+          this.vy = (this.vy / speed) * maxSpd;
+        }
+
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+      } else if (input.pointer.followMode && input.pointer.active) {
+        // Smooth mouse-follow steering clamped within containment chamber
+        const targetX = clamp(input.pointer.x, pad, bounds.width - pad);
+        const targetY = clamp(input.pointer.y, pad, bounds.height - pad);
+        const follow = Math.min(1, dt * cfg.mouseFollowSpeed * sens);
+        const prevX = this.x;
+        const prevY = this.y;
+        this.x += (targetX - this.x) * follow;
+        this.y += (targetY - this.y) * follow;
+        this.vx = (this.x - prevX) / Math.max(dt, 0.001);
+        this.vy = (this.y - prevY) / Math.max(dt, 0.001);
+      } else {
+        const damping = Math.pow(cfg.drag, dt * 60);
+        this.vx *= damping;
+        this.vy *= damping;
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
       }
 
-      this.x += this.vx * dt;
-      this.y += this.vy * dt;
-
-      // Soft containment boundary bounce
-      const pad = this.radius + 14;
+      // Strict containment boundary restriction
       if (this.x < pad) {
         this.x = pad;
-        this.vx = Math.abs(this.vx) * 0.45;
+        this.vx = Math.abs(this.vx) * 0.35;
       } else if (this.x > bounds.width - pad) {
         this.x = bounds.width - pad;
-        this.vx = -Math.abs(this.vx) * 0.45;
+        this.vx = -Math.abs(this.vx) * 0.35;
       }
       if (this.y < pad) {
         this.y = pad;
-        this.vy = Math.abs(this.vy) * 0.45;
+        this.vy = Math.abs(this.vy) * 0.35;
       } else if (this.y > bounds.height - pad) {
         this.y = bounds.height - pad;
-        this.vy = -Math.abs(this.vy) * 0.45;
+        this.vy = -Math.abs(this.vy) * 0.35;
       }
+
+      const speed = Math.hypot(this.vx, this.vy);
 
       // Smooth facing toward pointer when active, else movement velocity
       if (input.pointer.active) {

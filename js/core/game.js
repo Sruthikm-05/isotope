@@ -380,7 +380,7 @@ window.Isotope = window.Isotope || {};
       }
 
       this.player.update(dt, this.input, bounds, this.particles);
-      this.pantograph.update(dt, this.player.x, this.player.y);
+      this.pantograph.update(dt, this.player.x, this.player.y, bounds);
 
       if (this.input.consumePulse() && this.player.triggerPulse()) {
         this.audio.playPulse();
