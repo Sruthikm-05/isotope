@@ -126,6 +126,24 @@ window.Isotope = window.Isotope || {};
       }
     },
 
+    loadSoundEnabled() {
+      try {
+        const raw = window.localStorage.getItem(ns.CONFIG.storageSoundKey);
+        if (raw === null) return true;
+        return raw === "true";
+      } catch (_err) {
+        return true;
+      }
+    },
+
+    saveSoundEnabled(enabled) {
+      try {
+        window.localStorage.setItem(ns.CONFIG.storageSoundKey, String(Boolean(enabled)));
+      } catch (_err) {
+        // Ignore storage errors.
+      }
+    },
+
     isFullscreen() {
       return Boolean(
         document.fullscreenElement ||

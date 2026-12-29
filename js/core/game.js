@@ -211,6 +211,9 @@ window.Isotope = window.Isotope || {};
       this.audio.startBGM();
 
       const level = this.state.initForLevel(this.state.selectedLevelId);
+      if (level.sensitivity) {
+        this.input.setSensitivity(level.sensitivity);
+      }
       if (level.initialPressure > 0) {
         this.state.adjustPressure(level.initialPressure);
       }

@@ -6,7 +6,7 @@ window.Isotope = window.Isotope || {};
   class AudioEngine {
     constructor() {
       this.ctx = null;
-      this.enabled = true;
+      this.enabled = ns.utils.loadSoundEnabled();
       this._bgmTimer = null;
       this._bgmStep = 0;
       this._moveSoundTimer = 0;
@@ -34,6 +34,7 @@ window.Isotope = window.Isotope || {};
 
     toggle() {
       this.enabled = !this.enabled;
+      ns.utils.saveSoundEnabled(this.enabled);
       if (!this.enabled) {
         this.stopBGM();
       }
