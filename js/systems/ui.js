@@ -218,8 +218,10 @@ window.Isotope = window.Isotope || {};
       this.els.hudPulseText.textContent = chargePct >= 100 ? "RDY" : `${chargePct}%`;
     }
 
-    updateLevelComplete({ level, score, best, timeRemaining, peakPressure, hasNext }) {
-      this.els.completeSubtitle.textContent = `Sector ${level.code} // ${level.name} stabilized.`;
+    updateLevelComplete({ level, score, best, timeRemaining, peakPressure, accuracy, unlockedNext, hasNext }) {
+      const accText = typeof accuracy === "number" ? ` · Accuracy: ${accuracy}%` : "";
+      const unlockText = unlockedNext ? " · Level 2: High Pressure Final UNLOCKED!" : "";
+      this.els.completeSubtitle.textContent = `Sector ${level.code} // ${level.name} stabilized${accText}.${unlockText}`;
       this.els.completeScore.textContent = formatScore(score);
       this.els.completeTime.textContent = formatTimer(timeRemaining);
       this.els.completePressure.textContent = `${Math.round(peakPressure)}%`;

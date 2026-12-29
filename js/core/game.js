@@ -334,12 +334,16 @@ window.Isotope = window.Isotope || {};
       this.particles.spawnBurst(this.player.x, this.player.y, ns.CONFIG.palette.green, 28, 80, 260);
 
       const hasNext = level.id < ns.LEVELS.length;
+      const unlockedNext = hasNext && !this.state.isLevelUnlocked(level.id + 1);
+      const accuracy = this.blueprint.getAccuracyPercent();
       this.ui.updateLevelComplete({
         level,
         score: this.state.score,
         best,
         timeRemaining: this.state.timeRemaining,
         peakPressure: this.state.peakPressure,
+        accuracy,
+        unlockedNext,
         hasNext,
       });
       this.state.markLevelComplete();
@@ -359,11 +363,12 @@ window.Isotope = window.Isotope || {};
     }
 
     _syncHUD() {
+      const isLevel1 = this.state.selectedLevelId === 1;
       this.ui.updateHUD({
         score: this.state.score,
         sector: this.state.sector,
-        stabilized: this.state.stabilizedCount,
-        target: this.state.targetStabilized,
+        stabilized: isLevel1 ? this.blueprint.completedCount : this.state.stabilizedCount,
+        target: isLevel1 ? this.blueprint.segments.length : this.state.targetStabilized,
         timeRemaining: this.state.timeRemaining,
         pressure: this.state.pressure,
         pulseCharge: this.player.getPulseChargeRatio(),
@@ -490,7 +495,10 @@ window.Isotope = window.Isotope || {};
             this.audio.playStabilize(combo);
             this.isotopes.splice(i, 1);
 
-            if (this.state.stabilizedCount >= this.state.targetStabilized) {
+            if (
+              this.state.selectedLevelId !== 1 &&
+              this.state.stabilizedCount >= this.state.targetStabilized
+            ) {
               this._syncHUD();
               this._triggerLevelComplete();
               return;
