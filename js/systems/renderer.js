@@ -106,6 +106,24 @@ window.Isotope = window.Isotope || {};
         this._drawReticle(ctx, scene.input.pointer.x, scene.input.pointer.y);
       }
 
+      // High-pressure red alert vignette pulse for Level 2 / critical pressure
+      if (scene.state === ns.STATES.PLAYING && scene.pressure >= 65) {
+        const severity = Math.min(1, (scene.pressure - 65) / 35);
+        const pulse = 0.55 + 0.45 * Math.sin(this.time * (6 + severity * 8));
+        const alertGrad = ctx.createRadialGradient(
+          width * 0.5,
+          height * 0.5,
+          Math.min(width, height) * 0.28,
+          width * 0.5,
+          height * 0.5,
+          Math.max(width, height) * 0.65
+        );
+        alertGrad.addColorStop(0, "rgba(255, 59, 92, 0)");
+        alertGrad.addColorStop(1, `rgba(255, 59, 92, ${0.28 * severity * pulse})`);
+        ctx.fillStyle = alertGrad;
+        ctx.fillRect(0, 0, width, height);
+      }
+
       ctx.restore();
     }
 

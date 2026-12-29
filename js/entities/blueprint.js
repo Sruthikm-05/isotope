@@ -13,12 +13,18 @@ window.Isotope = window.Isotope || {};
       { x: -0.9, y: 0.7 },
       { x: 0, y: -1 },
     ],
-    // 2: Diamond
+    // 2: High-Pressure Containment Star (complex finale blueprint)
     [
       { x: 0, y: -1 },
-      { x: 0.95, y: 0 },
-      { x: 0, y: 1 },
-      { x: -0.95, y: 0 },
+      { x: 0.32, y: -0.34 },
+      { x: 0.98, y: -0.22 },
+      { x: 0.48, y: 0.24 },
+      { x: 0.68, y: 0.94 },
+      { x: 0, y: 0.54 },
+      { x: -0.68, y: 0.94 },
+      { x: -0.48, y: 0.24 },
+      { x: -0.98, y: -0.22 },
+      { x: -0.32, y: -0.34 },
       { x: 0, y: -1 },
     ],
     // 3: Hexagon
@@ -83,7 +89,8 @@ window.Isotope = window.Isotope || {};
       this.completed = false;
     }
 
-    build(levelId, pantograph, centerX, centerY, radius) {
+    build(levelId, pantograph, centerX, centerY, radius, tolerance = 32) {
+      this.tolerance = tolerance;
       const shape = SHAPES[(levelId - 1) % SHAPES.length];
       this.giantPoints = shape.map((pt) => ({
         x: centerX + pt.x * radius,

@@ -127,7 +127,8 @@ window.Isotope = window.Isotope || {};
         this.pantograph,
         this.renderer.width * 0.5,
         this.renderer.height * 0.5,
-        Math.min(this.renderer.width, this.renderer.height) * 0.28
+        Math.min(this.renderer.width, this.renderer.height) * 0.28,
+        level.traceTolerance || 32
       );
       } else {
         this.player.x = clamp(this.player.x, 28, this.renderer.width - 28);
@@ -207,6 +208,9 @@ window.Isotope = window.Isotope || {};
       this.audio.playStart();
 
       const level = this.state.initForLevel(this.state.selectedLevelId);
+      if (level.initialPressure > 0) {
+        this.state.adjustPressure(level.initialPressure);
+      }
       this.spawnTimer = 0.65;
       this.shake = 0;
       this.isotopes = [];
@@ -220,7 +224,8 @@ window.Isotope = window.Isotope || {};
         this.pantograph,
         this.renderer.width * 0.5,
         this.renderer.height * 0.5,
-        Math.min(this.renderer.width, this.renderer.height) * 0.28
+        Math.min(this.renderer.width, this.renderer.height) * 0.28,
+        level.traceTolerance || 32
       );
 
       for (let i = 0; i < level.initialSpawns; i += 1) {
