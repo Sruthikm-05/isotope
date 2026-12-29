@@ -256,6 +256,7 @@ window.Isotope = window.Isotope || {};
     resumeGame() {
       if (this.state.mode !== ns.STATES.PAUSED) return;
       this.input.clearActions();
+      if (this.audio.enabled) this.audio.startBGM();
       this.state.setMode(ns.STATES.PLAYING);
     }
 
@@ -265,6 +266,7 @@ window.Isotope = window.Isotope || {};
         return;
       }
       if (this.state.mode === ns.STATES.PLAYING) {
+        this.audio.stopBGM();
         this.state.setMode(ns.STATES.PAUSED);
       } else if (this.state.mode === ns.STATES.PAUSED) {
         this.resumeGame();
@@ -272,6 +274,7 @@ window.Isotope = window.Isotope || {};
     }
 
     returnToMenu() {
+      this.audio.stopBGM();
       this.particles.reset();
       this.input.clearActions();
       this._seedAttractIsotopes();
@@ -372,6 +375,8 @@ window.Isotope = window.Isotope || {};
         best,
         sector: this.state.sector,
         stabilized: this.state.stabilizedCount,
+        reason,
+        accuracy: this.blueprint.getAccuracyPercent(),
       });
       this.state.markGameOver(reason);
     }

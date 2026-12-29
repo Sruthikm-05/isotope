@@ -68,6 +68,7 @@ window.Isotope = window.Isotope || {};
         btnLevelsComplete: document.getElementById("btn-levels-complete"),
         btnMenuComplete: document.getElementById("btn-menu-complete"),
 
+        gameoverReason: document.getElementById("gameover-reason"),
         finalScore: document.getElementById("final-score"),
         finalBest: document.getElementById("final-best"),
         finalSector: document.getElementById("final-sector"),
@@ -240,7 +241,12 @@ window.Isotope = window.Isotope || {};
       this.els.btnNextLevel.textContent = hasNext ? "NEXT LEVEL" : "PLAY AGAIN";
     }
 
-    updateGameOver({ score, best, sector, stabilized }) {
+    updateGameOver({ score, best, sector, stabilized, reason = "pressure", accuracy = 0 }) {
+      const reasonText =
+        reason === "timeout"
+          ? `Containment timer expired · Tracing accuracy: ${accuracy}%.`
+          : `Chamber pressure exceeded redline limit · Tracing accuracy: ${accuracy}%.`;
+      this.els.gameoverReason.textContent = reasonText;
       this.els.finalScore.textContent = formatScore(score);
       this.els.finalBest.textContent = formatScore(best);
       this.els.finalSector.textContent = formatSector(sector);
