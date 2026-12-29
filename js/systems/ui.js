@@ -3,7 +3,7 @@ window.Isotope = window.Isotope || {};
 (function (ns) {
   "use strict";
 
-  const { formatScore, formatSector, isTouchDevice } = ns.utils;
+  const { formatScore, formatSector, formatTimer, isTouchDevice } = ns.utils;
 
   class UIController {
     constructor(handlers) {
@@ -12,12 +12,15 @@ window.Isotope = window.Isotope || {};
         hud: document.getElementById("hud"),
         hudScore: document.getElementById("hud-score"),
         hudSector: document.getElementById("hud-sector"),
-        hudIntegrityText: document.getElementById("hud-integrity-text"),
-        hudIntegrityBar: document.getElementById("hud-integrity-bar"),
-        hudIntegrityBarWrap: document.getElementById("hud-integrity-bar-wrap"),
+        hudProgress: document.getElementById("hud-progress"),
+        hudTimer: document.getElementById("hud-timer"),
+        hudPressureText: document.getElementById("hud-pressure-text"),
+        hudPressureBar: document.getElementById("hud-pressure-bar"),
+        hudPressureBarWrap: document.getElementById("hud-pressure-bar-wrap"),
         hudPulseText: document.getElementById("hud-pulse-text"),
         hudPulseBar: document.getElementById("hud-pulse-bar"),
 
+        btnRestartHud: document.getElementById("btn-restart-hud"),
         btnAudio: document.getElementById("btn-audio"),
         audioGlyph: document.getElementById("audio-glyph"),
         btnFullscreenHud: document.getElementById("btn-fullscreen-hud"),
@@ -36,6 +39,7 @@ window.Isotope = window.Isotope || {};
         overlayMenu: document.getElementById("overlay-menu"),
         overlayLevels: document.getElementById("overlay-levels"),
         overlayPause: document.getElementById("overlay-pause"),
+        overlayLevelComplete: document.getElementById("overlay-level-complete"),
         overlayGameOver: document.getElementById("overlay-gameover"),
 
         menuLevelBadge: document.getElementById("menu-level-badge"),
@@ -49,6 +53,16 @@ window.Isotope = window.Isotope || {};
         levelsSelectedName: document.getElementById("levels-selected-name"),
         btnLevelsBack: document.getElementById("btn-levels-back"),
         btnLevelsLaunch: document.getElementById("btn-levels-launch"),
+
+        completeSubtitle: document.getElementById("complete-subtitle"),
+        completeScore: document.getElementById("complete-score"),
+        completeTime: document.getElementById("complete-time"),
+        completePressure: document.getElementById("complete-pressure"),
+        completeBest: document.getElementById("complete-best"),
+        btnNextLevel: document.getElementById("btn-next-level"),
+        btnReplayLevel: document.getElementById("btn-replay-level"),
+        btnLevelsComplete: document.getElementById("btn-levels-complete"),
+        btnMenuComplete: document.getElementById("btn-menu-complete"),
 
         finalScore: document.getElementById("final-score"),
         finalBest: document.getElementById("final-best"),
@@ -79,8 +93,13 @@ window.Isotope = window.Isotope || {};
       this.els.btnLevelsLaunch.addEventListener("click", handlers.onStart);
 
       this.els.btnResume.addEventListener("click", handlers.onResume);
+      this.els.btnRestartHud.addEventListener("click", handlers.onRestart);
       this.els.btnRestartPause.addEventListener("click", handlers.onRestart);
       this.els.btnMenuPause.addEventListener("click", handlers.onMenu);
+      this.els.btnNextLevel.addEventListener("click", handlers.onNextLevel);
+      this.els.btnReplayLevel.addEventListener("click", handlers.onRestart);
+      this.els.btnLevelsComplete.addEventListener("click", handlers.onOpenLevels);
+      this.els.btnMenuComplete.addEventListener("click", handlers.onMenu);
       this.els.btnRestart.addEventListener("click", handlers.onRestart);
       this.els.btnMenuOver.addEventListener("click", handlers.onMenu);
 
@@ -97,6 +116,7 @@ window.Isotope = window.Isotope || {};
       this.els.overlayMenu.classList.toggle("hidden", state !== S.MENU);
       this.els.overlayLevels.classList.toggle("hidden", state !== S.LEVELS);
       this.els.overlayPause.classList.toggle("hidden", state !== S.PAUSED);
+      this.els.overlayLevelComplete.classList.toggle("hidden", state !== S.LEVEL_COMPLETE);
       this.els.overlayGameOver.classList.toggle("hidden", state !== S.GAME_OVER);
       this.els.hud.classList.toggle("hidden", state === S.MENU || state === S.LEVELS);
 
@@ -164,20 +184,34 @@ window.Isotope = window.Isotope || {};
       this.els.levelsSelectedName.style.color = level.accent;
     }
 
-    updateHUD({ score, sector, integrity, pulseCharge }) {
+    updateHUD({ score, sector, stabilized, target, timeRemaining, pressure, pulseCharge }) {
       this.els.hudScore.textContent = formatScore(score);
       this.els.hudSector.textContent = formatSector(sector);
+      this.els.hudProgress.textContent = `${stabilized}/${target}`;
 
-      const pct = Math.max(0, Math.min(100, Math.round(integrity)));
-      this.els.hudIntegrityText.textContent = `${pct}%`;
-      this.els.hudIntegrityBar.style.width = `${pct}%`;
-      this.els.hudIntegrityBarWrap.setAttribute("aria-valuenow", String(pct));
-      this.els.hudIntegrityBar.classList.toggle("warn", pct <= 55 && pct > 28);
-      this.els.hudIntegrityBar.classList.toggle("critical", pct <= 28);
+      this.els.hudTimer.textContent = formatTimer(timeRemaining);
+      this.els.hudTimer.classList.toggle("timer-warn", timeRemaining <= 20 && timeRemaining > 10);
+      this.els.hudTimer.classList.toggle("timer-critical", timeRemaining <= 10);
+
+      const pct = Math.max(0, Math.min(100, Math.round(pressure)));
+      this.els.hudPressureText.textContent = `${pct}%`;
+      this.els.hudPressureBar.style.width = `${pct}%`;
+      this.els.hudPressureBarWrap.setAttribute("aria-valuenow", String(pct));
+      this.els.hudPressureBar.classList.toggle("warn", pct >= 55 && pct < 80);
+      this.els.hudPressureBar.classList.toggle("critical", pct >= 80);
 
       const chargePct = Math.round(pulseCharge * 100);
       this.els.hudPulseBar.style.width = `${chargePct}%`;
       this.els.hudPulseText.textContent = chargePct >= 100 ? "RDY" : `${chargePct}%`;
+    }
+
+    updateLevelComplete({ level, score, best, timeRemaining, peakPressure, hasNext }) {
+      this.els.completeSubtitle.textContent = `Sector ${level.code} // ${level.name} stabilized.`;
+      this.els.completeScore.textContent = formatScore(score);
+      this.els.completeTime.textContent = formatTimer(timeRemaining);
+      this.els.completePressure.textContent = `${Math.round(peakPressure)}%`;
+      this.els.completeBest.textContent = formatScore(best);
+      this.els.btnNextLevel.textContent = hasNext ? "NEXT LEVEL" : "PLAY AGAIN";
     }
 
     updateGameOver({ score, best, sector, stabilized }) {

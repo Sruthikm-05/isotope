@@ -47,19 +47,29 @@
             </div>
 
             <div class="hud-card">
-              <span class="hud-label">SECTOR</span>
+              <span class="hud-label">LEVEL</span>
               <span id="hud-sector" class="hud-value accent-green">01</span>
+            </div>
+
+            <div class="hud-card">
+              <span class="hud-label">GOAL</span>
+              <span id="hud-progress" class="hud-value accent-cyan">0/8</span>
+            </div>
+
+            <div class="hud-card">
+              <span class="hud-label">TIMER</span>
+              <span id="hud-timer" class="hud-value">01:15</span>
             </div>
           </div>
 
           <div class="hud-group hud-center">
             <div class="hud-card stability-card">
               <div class="stability-meta">
-                <span class="hud-label">CORE INTEGRITY</span>
-                <span id="hud-integrity-text" class="hud-value-sm">100%</span>
+                <span class="hud-label">PRESSURE</span>
+                <span id="hud-pressure-text" class="hud-value-sm">0%</span>
               </div>
-              <div class="meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="hud-integrity-bar-wrap">
-                <div id="hud-integrity-bar" class="meter-fill"></div>
+              <div class="meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="hud-pressure-bar-wrap">
+                <div id="hud-pressure-bar" class="meter-fill pressure-fill"></div>
               </div>
             </div>
           </div>
@@ -76,6 +86,9 @@
             </div>
 
             <div class="hud-actions">
+              <button id="btn-restart-hud" class="icon-btn" type="button" title="Restart Level (R)" aria-label="Restart level">
+                <span class="icon-glyph">RST</span>
+              </button>
               <button id="btn-audio" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle sound" aria-pressed="true">
                 <span class="icon-glyph" id="audio-glyph">SND</span>
               </button>
@@ -240,6 +253,39 @@
           </div>
         </section>
 
+        <!-- Level Complete Overlay -->
+        <section id="overlay-level-complete" class="overlay-screen hidden" aria-label="Level complete summary">
+          <div class="sci-panel compact-panel complete-panel">
+            <span class="hud-label accent-green">CHAMBER STABILIZED</span>
+            <h2 class="panel-heading">COMPLETE</h2>
+            <p id="complete-subtitle" class="panel-copy">Sector 01 containment target reached.</p>
+            <div class="stats-grid">
+              <div class="stat-tile">
+                <span class="hud-label">SCORE</span>
+                <span id="complete-score" class="stat-num">000000</span>
+              </div>
+              <div class="stat-tile">
+                <span class="hud-label">TIME LEFT</span>
+                <span id="complete-time" class="stat-num accent-cyan">00:00</span>
+              </div>
+              <div class="stat-tile">
+                <span class="hud-label">PEAK PRESSURE</span>
+                <span id="complete-pressure" class="stat-num accent-amber">0%</span>
+              </div>
+              <div class="stat-tile">
+                <span class="hud-label">BEST</span>
+                <span id="complete-best" class="stat-num accent-green">000000</span>
+              </div>
+            </div>
+            <div class="panel-buttons">
+              <button id="btn-next-level" class="btn btn-primary" type="button">NEXT LEVEL</button>
+              <button id="btn-replay-level" class="btn btn-secondary" type="button">REPLAY</button>
+              <button id="btn-levels-complete" class="btn btn-ghost" type="button">LEVELS</button>
+              <button id="btn-menu-complete" class="btn btn-ghost" type="button">MAIN MENU</button>
+            </div>
+          </div>
+        </section>
+
         <!-- Game Over Overlay -->
         <section id="overlay-gameover" class="overlay-screen hidden" aria-label="Containment breach summary">
           <div class="sci-panel compact-panel danger-panel">
@@ -286,6 +332,7 @@
   <!-- Ordered scripts (classic loading keeps both file:// and http:// CORS-free) -->
   <script defer src="js/core/config.js"></script>
   <script defer src="js/core/utils.js"></script>
+  <script defer src="js/core/state.js"></script>
   <script defer src="js/core/audio.js"></script>
   <script defer src="js/core/input.js"></script>
   <script defer src="js/core/loop.js"></script>

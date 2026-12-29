@@ -8,6 +8,7 @@ window.Isotope = window.Isotope || {};
     LEVELS: "levels",
     PLAYING: "playing",
     PAUSED: "paused",
+    LEVEL_COMPLETE: "level_complete",
     GAME_OVER: "gameover",
   });
 
@@ -26,6 +27,9 @@ window.Isotope = window.Isotope || {};
       decayScale: 1.15,
       initialSpawns: 3,
       scoreMult: 1.0,
+      targetStabilized: 8,
+      timeLimit: 75,
+      pressureRate: 1.15,
     },
     {
       id: 2,
@@ -41,6 +45,9 @@ window.Isotope = window.Isotope || {};
       decayScale: 1.0,
       initialSpawns: 4,
       scoreMult: 1.25,
+      targetStabilized: 10,
+      timeLimit: 80,
+      pressureRate: 1.45,
     },
     {
       id: 3,
@@ -56,6 +63,9 @@ window.Isotope = window.Isotope || {};
       decayScale: 0.88,
       initialSpawns: 4,
       scoreMult: 1.5,
+      targetStabilized: 12,
+      timeLimit: 85,
+      pressureRate: 1.8,
     },
     {
       id: 4,
@@ -71,6 +81,9 @@ window.Isotope = window.Isotope || {};
       decayScale: 0.78,
       initialSpawns: 5,
       scoreMult: 1.85,
+      targetStabilized: 14,
+      timeLimit: 90,
+      pressureRate: 2.15,
     },
     {
       id: 5,
@@ -86,6 +99,9 @@ window.Isotope = window.Isotope || {};
       decayScale: 0.68,
       initialSpawns: 6,
       scoreMult: 2.25,
+      targetStabilized: 16,
+      timeLimit: 95,
+      pressureRate: 2.55,
     },
   ]);
 

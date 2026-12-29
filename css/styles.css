@@ -305,6 +305,15 @@ body {
   box-shadow: 0 0 12px rgba(255, 59, 92, 0.6);
 }
 
+.pressure-fill {
+  width: 0%;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.45);
+}
+
+.timer-warn { color: var(--amber); }
+.timer-critical { color: var(--danger); }
+
 .meter-cyan {
   background: linear-gradient(90deg, #0099cc, var(--cyan));
   box-shadow: 0 0 10px var(--cyan-glow);
@@ -789,6 +798,14 @@ body {
   box-shadow:
     0 0 0 1px rgba(255, 59, 92, 0.2) inset,
     0 0 44px rgba(255, 59, 92, 0.2),
+    0 24px 60px rgba(0, 0, 0, 0.7);
+}
+
+.complete-panel {
+  border-color: rgba(57, 255, 136, 0.65);
+  box-shadow:
+    0 0 0 1px rgba(57, 255, 136, 0.2) inset,
+    0 0 44px rgba(57, 255, 136, 0.18),
     0 24px 60px rgba(0, 0, 0, 0.7);
 }
 

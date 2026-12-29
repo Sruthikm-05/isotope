@@ -34,6 +34,13 @@ window.Isotope = window.Isotope || {};
       return String(Math.max(1, Math.floor(sector))).padStart(2, "0");
     },
 
+    formatTimer(seconds) {
+      const clamped = Math.max(0, Math.ceil(seconds));
+      const mins = Math.floor(clamped / 60);
+      const secs = clamped % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    },
+
     loadBestScore() {
       try {
         const raw = window.localStorage.getItem(ns.CONFIG.storageBestKey);
