@@ -290,11 +290,6 @@ window.Isotope = window.Isotope || {};
       this.ui.setAudioEnabled(enabled);
     }
 
-    toggleDebug() {
-      this.debugVisible = !this.debugVisible;
-      this.ui.setDebugVisible(this.debugVisible);
-    }
-
     _spawnIsotope() {
       const cfg = ns.CONFIG.isotope;
       const level = this.state.getCurrentLevel();
@@ -422,7 +417,6 @@ window.Isotope = window.Isotope || {};
           node.update(dt, bounds);
           if (node.lifetime <= 0.6) node.lifetime = node.maxLifetime;
         }
-        this._updateTelemetry(dt);
         return;
       }
 
