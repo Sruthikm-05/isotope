@@ -454,16 +454,17 @@ window.Isotope = window.Isotope || {};
 
       for (let i = this.isotopes.length - 1; i >= 0; i -= 1) {
         const node = this.isotopes[i];
-        node.update(dt, bounds);
+        node.update(dt, bounds, this.particles);
 
         if (pulseActive) {
           const dPulse = dist(node.x, node.y, this.player.pulseOriginX, this.player.pulseOriginY);
           if (dPulse <= pulseRadius + node.radius * 0.8) {
             combo += 1;
             const bonus = node.isVolatile ? 1.5 : 1;
+            const energyBonus = Math.round(node.energy * 50);
             const gained = Math.round(
               cfg.stabilizePoints * level.scoreMult * bonus * (1 + (combo - 1) * 0.25)
-            );
+            ) + energyBonus;
             this.state.addScore(gained);
             this.state.stabilizedCount += 1;
             this.state.adjustPressure(-6.5);

@@ -29,17 +29,39 @@ window.Isotope = window.Isotope || {};
         : Math.max(6.2, 10.2 - sector * 0.35);
       this.maxLifetime = Math.max(3.2, baseLife * levelDecay);
       this.lifetime = this.maxLifetime;
+      this.halfLife = this.maxLifetime * 0.5;
+      this.elapsed = 0;
+      this.energy = 1.0;
+      this.chargeBrightness = 0.5;
+      this.trailTimer = 0;
       this.pulsePhase = rand(0, Math.PI * 2);
       this.spawnScale = 0.05;
     }
 
-    update(dt, bounds) {
+    update(dt, bounds, particles = null) {
       this.x += this.vx * dt;
       this.y += this.vy * dt;
       this.orbitAngle += this.orbitSpeed * dt;
       this.pulsePhase += dt * 5;
+      this.elapsed += dt;
       this.lifetime -= dt;
       this.spawnScale = clamp(this.spawnScale + dt * 5.2, 0.05, 1);
+
+      // Exponential half-life energy decay: E(t) = 0.5^(t / halfLife)
+      this.energy = clamp(Math.pow(0.5, this.elapsed / this.halfLife), 0, 1);
+      // Charging brightness increases as the isotope approaches critical decay
+      const danger = this.getDangerRatio();
+      this.chargeBrightness = clamp(0.45 + danger * 0.55 + Math.sin(this.pulsePhase) * 0.15, 0.2, 1.2);
+
+      // Generate particle trail as the isotope drifts
+      if (particles) {
+        const trailInterval = danger > 0.6 ? 0.045 : 0.09;
+        this.trailTimer += dt;
+        if (this.trailTimer >= trailInterval) {
+          this.trailTimer = 0;
+          particles.spawnTrail(this.x, this.y, this.getColor());
+        }
+      }
 
       const pad = this.radius + 16;
       if (this.x < pad) {
